@@ -67,7 +67,7 @@ jobs:
         run: xvfb-run -a npm run test:integration
       - name: Checksum
         run: sha256sum sulci-cache.vsix | tee sulci-cache.vsix.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sulci-cache-vsix
           path: |
@@ -95,7 +95,7 @@ jobs:
           cache-dependency-path: vscode/package-lock.json
       - name: The publishing tools, at the versions in package-lock.json
         run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: sulci-cache-vsix
           path: vscode/release

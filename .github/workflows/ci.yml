@@ -48,6 +48,37 @@ jobs:
       - name: Integration, VS Code 1.140.0 and stable
         if: runner.os != 'Linux'
         run: npm run test:integration
+      # The same hand-over as release.yml's build → publish (dt-0006): upload the package and its checksum here, and
+      # check them in the next job exactly as the publish job does. A release runs these actions only after a tag, so
+      # this is where a change to them is tried first. The package is also there to download and try from the PR.
+      - name: Checksum (Linux)
+        if: runner.os == 'Linux'
+        run: sha256sum sulci-cache.vsix | tee sulci-cache.vsix.sha256
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: sulci-cache-vsix
+          path: |
+            vscode/sulci-cache.vsix
+            vscode/sulci-cache.vsix.sha256
+          if-no-files-found: error
+          retention-days: 14
+
+  handoff:
+    name: The package arrives as release.yml's publish job receives it
+    needs: vscode
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: sulci-cache-vsix
+          path: vscode/release
+      - name: The package is the one the build job tested
+        working-directory: vscode/release
+        run: |
+          ls -l
+          sha256sum -c sulci-cache.vsix.sha256
+          unzip -Z1 sulci-cache.vsix | grep -qx 'extension/dist/extension.js'
 
   sample-e2e:
     name: Sample app through sulci-proxy (released library)
@@ -62,7 +93,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
           python -m pip install "sulci[sqlite,proxy]>=1.13.0" -r sample-app/requirements.txt
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
           key: hf-minilm-v1
