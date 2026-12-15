@@ -1,22 +1,40 @@
 {
   "name": "sulci-cache",
   "displayName": "Sulci Cache",
-  "description": "Try Sulci, a semantic cache for your AI app's model calls, on your own app from the editor. Preview: not yet published.",
-  "version": "0.0.5",
+  "description": "Try Sulci Cache from Sulci Labs on your own AI app, from the editor: see what a context-aware semantic cache would do with each model call, then serve answers from it.",
+  "version": "0.1.0",
   "publisher": "sulci-labs",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#04122E",
+    "theme": "dark"
+  },
   "license": "Apache-2.0",
-  "private": true,
   "repository": {
     "type": "git",
     "url": "https://github.com/sulci-io/sulci-devtools.git",
     "directory": "vscode"
   },
   "homepage": "https://sulci.io",
+  "bugs": {
+    "url": "https://github.com/sulci-io/sulci-devtools/issues"
+  },
+  "qna": "https://github.com/sulci-io/sulci-devtools/issues",
   "engines": {
     "vscode": "^1.140.0"
   },
   "categories": [
+    "AI",
     "Other"
+  ],
+  "keywords": [
+    "sulci",
+    "semantic cache",
+    "llm",
+    "cache",
+    "openai",
+    "anthropic",
+    "proxy"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -232,6 +250,7 @@
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
     "mocha": "12.0.3",
+    "ovsx": "1.5.0",
     "typescript": "5.9.3"
   },
   "dependencies": {

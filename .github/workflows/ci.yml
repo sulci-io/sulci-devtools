@@ -30,7 +30,7 @@ jobs:
       - run: npm run test:unit
       - name: The built bundle loads (before any editor is downloaded)
         run: npm run test:bundle
-      - name: Package (never published from CI)
+      - name: Package (CI never publishes; release.yml does, after approval)
         run: npm run package
       - name: The package holds only what it should
         if: runner.os != 'Windows'
@@ -39,6 +39,8 @@ jobs:
           unzip -Z1 sulci-cache.vsix | sort > /tmp/files.txt
           cat /tmp/files.txt
           grep -qx 'extension/dist/extension.js' /tmp/files.txt
+          grep -qx 'extension/media/icon.png' /tmp/files.txt
+          grep -qx 'extension/NOTICE' /tmp/files.txt
           ! grep -E 'extension/(src|test|node_modules|out)/' /tmp/files.txt
       - name: Integration, VS Code 1.140.0 and stable (Linux)
         if: runner.os == 'Linux'

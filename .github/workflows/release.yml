@@ -1,0 +1,121 @@
+# Publishes the VS Code extension (vscode/) when a tag vscode-vX.Y.Z is pushed (dt-0005).
+#
+# Trusted publishing, no stored tokens. The registries accept this run only because they were told to:
+#   - VS Code Marketplace, publisher sulci-labs, Trusted Publishing policy "sulci-devtools release":
+#     owner sulci-io, repository sulci-devtools, workflow release.yml, environment release.
+#   - Open VSX, namespace sulci-labs, Trusted Publishers: the same four values (registered once the namespace claim,
+#     EclipseFdn/open-vsx.org#17331, is approved; until then the repository variable OPENVSX_TRUSTED_PUBLISHING is
+#     unset and the Open VSX step is skipped, with a notice).
+# Renaming this file, the environment or the repository breaks publishing until the policies are changed to match.
+#
+# The GitHub environment "release" waits for the owner's approval and accepts only vscode-v* tags, so nothing is
+# published without someone clicking Approve on this run.
+name: Release
+
+on:
+  push:
+    tags: ["vscode-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, test and package (once)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # the tag-on-main check below reads main's history
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+      - name: The tag names package.json's version
+        run: |
+          want="vscode-v$(node -p 'require("./package.json").version')"
+          echo "tag ${GITHUB_REF_NAME}, package.json says ${want}"
+          test "${GITHUB_REF_NAME}" = "${want}"
+      - name: The tag is on main
+        run: |
+          git merge-base --is-ancestor "${GITHUB_SHA}" origin/main
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - name: The built bundle loads
+        run: npm run test:bundle
+      - run: npm run package
+      - name: The package holds what it should, and nothing else
+        shell: bash
+        run: |
+          unzip -Z1 sulci-cache.vsix | sort > /tmp/files.txt
+          cat /tmp/files.txt
+          for f in extension/dist/extension.js extension/package.json extension/readme.md extension/changelog.md \
+                   extension/LICENSE.txt extension/NOTICE extension/media/icon.png; do
+            grep -qx "$f" /tmp/files.txt || { echo "missing: $f"; exit 1; }
+          done
+          ! grep -E 'extension/(src|test|node_modules|out)/' /tmp/files.txt
+      - name: Integration, VS Code 1.140.0 and stable
+        run: xvfb-run -a npm run test:integration
+      - name: Checksum
+        run: sha256sum sulci-cache.vsix | tee sulci-cache.vsix.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sulci-cache-vsix
+          path: |
+            vscode/sulci-cache.vsix
+            vscode/sulci-cache.vsix.sha256
+          if-no-files-found: error
+
+  publish:
+    name: Publish (after approval)
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write # the GitHub release
+      id-token: write # trusted publishing
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+      - name: The publishing tools, at the versions in package-lock.json
+        run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: sulci-cache-vsix
+          path: vscode/release
+      - name: The package is the one the build job tested
+        run: cd release && sha256sum -c sulci-cache.vsix.sha256
+      - name: VS Code Marketplace (trusted publishing)
+        run: npx vsce publish --oidc --packagePath release/sulci-cache.vsix --skip-duplicate
+      - name: Open VSX (trusted publishing)
+        if: vars.OPENVSX_TRUSTED_PUBLISHING == 'true'
+        run: npx ovsx publish --packagePath release/sulci-cache.vsix --trusted-publishing --skip-duplicate
+      - name: Open VSX skipped
+        if: vars.OPENVSX_TRUSTED_PUBLISHING != 'true'
+        run: >-
+          echo "::notice title=Open VSX not published::OPENVSX_TRUSTED_PUBLISHING is not true. Set it once the
+          sulci-labs namespace is verified and its trusted publisher is registered, then re-run this job."
+      - name: GitHub release with the package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 ||
+          gh release create "${GITHUB_REF_NAME}" release/sulci-cache.vsix release/sulci-cache.vsix.sha256
+          --verify-tag --title "Sulci Cache for VS Code ${GITHUB_REF_NAME#vscode-v}"
+          --notes "Published to the VS Code Marketplace as sulci-labs.sulci-cache. What changed: vscode/CHANGELOG.md."
