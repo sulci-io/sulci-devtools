@@ -1,0 +1,65 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  vscode:
+    name: VS Code extension (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: vscode/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - name: Package (never published from CI)
+        run: npm run package
+      - name: The package holds only what it should
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          unzip -Z1 sulci-cache.vsix | sort > /tmp/files.txt
+          cat /tmp/files.txt
+          grep -qx 'extension/dist/extension.js' /tmp/files.txt
+          ! grep -E 'extension/(src|test|node_modules|out)/' /tmp/files.txt
+      - name: Integration, VS Code 1.140.0 and stable (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:integration
+      - name: Integration, VS Code 1.140.0 and stable
+        if: runner.os != 'Linux'
+        run: npm run test:integration
+
+  sample-e2e:
+    name: Sample app through sulci-proxy (released library)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install (CPU-only torch first, so the Linux install is not the CUDA one)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "sulci[sqlite,proxy]>=1.13.0" -r sample-app/requirements.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-minilm-v1
+      - run: PYTHON=python bash tools/e2e_sample.sh
