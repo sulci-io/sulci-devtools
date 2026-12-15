@@ -2,7 +2,7 @@
   "name": "sulci-cache",
   "displayName": "Sulci Cache",
   "description": "Try Sulci, a semantic cache for your AI app's model calls, on your own app from the editor. Preview: not yet published.",
-  "version": "0.0.3",
+  "version": "0.0.5",
   "publisher": "sulci-labs",
   "license": "Apache-2.0",
   "private": true,
@@ -51,12 +51,58 @@
         "command": "sulci-cache._state",
         "title": "Internal: view state (tests)",
         "category": "Sulci"
+      },
+      {
+        "command": "sulci-cache.serve",
+        "title": "Switch to serving from the cache",
+        "category": "Sulci",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "sulci-cache.observe",
+        "title": "Switch back to observing",
+        "category": "Sulci",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "sulci-cache.status",
+        "title": "Observe: status",
+        "category": "Sulci"
+      },
+      {
+        "command": "sulci-cache.rate",
+        "title": "Observe: rate the would-be hits",
+        "category": "Sulci"
+      },
+      {
+        "command": "sulci-cache.report",
+        "title": "Observe: report",
+        "category": "Sulci"
+      },
+      {
+        "command": "sulci-cache.summary",
+        "title": "Observe: summary for the dashboard",
+        "category": "Sulci"
+      },
+      {
+        "command": "sulci-cache.forget",
+        "title": "Observe: forget questions and answers",
+        "category": "Sulci"
+      },
+      {
+        "command": "sulci-cache._savingsLink",
+        "title": "Internal: Savings preview link (tests)",
+        "category": "Sulci"
       }
     ],
     "menus": {
       "commandPalette": [
         {
           "command": "sulci-cache._state",
+          "when": "false"
+        },
+        {
+          "command": "sulci-cache._savingsLink",
           "when": "false"
         }
       ],
@@ -75,6 +121,41 @@
           "command": "sulci-cache.setup",
           "when": "view == sulciCache.calls",
           "group": "navigation@2"
+        },
+        {
+          "command": "sulci-cache.serve",
+          "when": "view == sulciCache.calls && sulciCache.ownsProxy && !sulciCache.serving",
+          "group": "navigation@3"
+        },
+        {
+          "command": "sulci-cache.observe",
+          "when": "view == sulciCache.calls && sulciCache.serving",
+          "group": "navigation@3"
+        },
+        {
+          "command": "sulci-cache.rate",
+          "when": "view == sulciCache.calls",
+          "group": "observe@1"
+        },
+        {
+          "command": "sulci-cache.report",
+          "when": "view == sulciCache.calls",
+          "group": "observe@2"
+        },
+        {
+          "command": "sulci-cache.summary",
+          "when": "view == sulciCache.calls",
+          "group": "observe@3"
+        },
+        {
+          "command": "sulci-cache.status",
+          "when": "view == sulciCache.calls",
+          "group": "observe@4"
+        },
+        {
+          "command": "sulci-cache.forget",
+          "when": "view == sulciCache.calls",
+          "group": "zforget@1"
         }
       ]
     },
@@ -115,7 +196,15 @@
     "taskDefinitions": [
       {
         "type": "sulci-cache",
-        "properties": {}
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "Which Sulci task: the proxy (observe or serve) or one of the observe tools. Tasks with different kinds run side by side."
+          }
+        }
       }
     ],
     "viewsWelcome": [

@@ -14,11 +14,15 @@ import { aboutText } from "./about";
 import { Feed, FetchJson } from "./feed";
 import { Counts } from "./counts";
 import { CallsView } from "./callsView";
-import { CHECK_SCRIPT, INSTALL_LINE, MIN_SULCI, SELF_IGNORE, atLeast, choosePython, proxyArgs } from "./launch";
+import { CHECK_SCRIPT, INSTALL_LINE, MIN_SULCI, Mode, ObserveTool, OBSERVE_FILE, SELF_IGNORE, SUMMARY_FILE, atLeast,
+  choosePython, observeArgs, plural, proxyArgs } from "./launch";
+import { SAVINGS_PREVIEW, tagLink } from "./links";
+import { taskDefinition } from "./tasks";
+import { OneAtATime, waitFor } from "./wait";
 import { advise, Finding, scanText } from "./scan";
 import { configsFor, propose } from "./setup";
 
-const TASK_NAME = "Sulci proxy (observe)";
+const TASK_NAMES: Record<Mode, string> = { observe: "Sulci proxy (observe)", serve: "Sulci proxy (serving)" };
 const PROPOSED = "sulci-proposed";
 const SOURCES = "**/*.{py,js,mjs,cjs,ts,mts,cts,jsx,tsx}";
 const SKIP = "**/{node_modules,.venv,venv,env,.env,dist,build,out,.git,.sulci,site-packages,__pycache__,.vscode-test}/**";
@@ -55,11 +59,21 @@ export function activate(context: vscode.ExtensionContext): void {
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   const output = vscode.window.createOutputChannel("Sulci");
   const proposed = new Map<string, string>();
-  const ownsProxy = (v: boolean) => void vscode.commands.executeCommand("setContext", "sulciCache.ownsProxy", v);
+  const ownsProxy = (v: boolean) => {
+    void vscode.commands.executeCommand("setContext", "sulciCache.ownsProxy", v);
+    void vscode.commands.executeCommand("setContext", "sulciCache.serving", v && mode === "serve");
+  };
   ownsProxy(false);
   status.command = "sulciCache.calls.focus";
   let feed = new Feed(`http://127.0.0.1:${config().port}`, fetchJson);
   let execution: vscode.TaskExecution | undefined;
+  // dt-0004 v3: one start, stop or switch at a time (a second click on Start used to start two proxies).
+  const oneAtATime = new OneAtATime();
+  const log = (line: string) => output.appendLine(`${new Date().toISOString()} ${line}`);
+  const answering = async (port: number) =>
+    (await new Feed(`http://127.0.0.1:${port}`, fetchJson).poll()).state !== "not-running";
+  let mode: Mode = "observe";
+  const toolRuns = new Map<vscode.TaskExecution, ObserveTool>();
   let timer: NodeJS.Timeout | undefined;
   let inflight: Promise<void> | undefined;
 
@@ -96,14 +110,21 @@ export function activate(context: vscode.ExtensionContext): void {
       }
     }
   };
+  // dt-0004 v2: every second while the Calls view is visible, every 5 s otherwise (each poll is a line in the proxy's log).
+  let every = 5000;
   const schedule = () => {
     if (timer) clearInterval(timer);
-    timer = setInterval(() => void tick(), 1000);
+    timer = setInterval(() => void tick(), every);
   };
+  const tree = vscode.window.createTreeView("sulciCache.calls", { treeDataProvider: view });
+  every = tree.visible ? 1000 : 5000;
   schedule();
   void tick();
-
-  const tree = vscode.window.createTreeView("sulciCache.calls", { treeDataProvider: view });
+  context.subscriptions.push(tree.onDidChangeVisibility((e) => {
+    every = e.visible ? 1000 : 5000;
+    schedule();
+    if (e.visible) void tick();
+  }));
 
   const pythonFromExtension = async (): Promise<string | undefined> => {
     const folder = vscode.workspace.workspaceFolders?.[0];
@@ -115,7 +136,7 @@ export function activate(context: vscode.ExtensionContext): void {
       execFile(python, ["-c", CHECK_SCRIPT], { cwd, timeout: 60000 }, (err, stdout) => resolve(err ? undefined : stdout.trim()));
     });
 
-  const start = async () => {
+  const start = async (want: Mode = "observe") => {
     const folder = vscode.workspace.workspaceFolders?.[0];
     if (!folder) {
       void vscode.window.showErrorMessage("Open your app's folder first: Sulci keeps its files in that folder's .sulci directory.");
@@ -128,6 +149,7 @@ export function activate(context: vscode.ExtensionContext): void {
     const { port, pythonPath } = config();
     const probe = await feed.poll();
     if (probe.state !== "not-running") {
+      log(`start: port ${port} already answers (${probe.state}); watching it, not starting`);
       void vscode.window.showInformationMessage(`Something is already answering on port ${port}; Sulci is watching it. Stop it, or set sulciCache.port, to start a new one.`);
       return;
     }
@@ -153,12 +175,14 @@ export function activate(context: vscode.ExtensionContext): void {
     fs.mkdirSync(dir, { recursive: true });
     const ignore = path.join(dir, ".gitignore");
     if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, SELF_IGNORE);
+    mode = want;
+    const name = TASK_NAMES[mode];
     const task = new vscode.Task(
-      { type: "sulci-cache", name: TASK_NAME },
+      taskDefinition(mode === "serve" ? "proxy-serve" : "proxy-observe"),
       folder,
-      TASK_NAME,
+      name,
       "Sulci",
-      new vscode.ProcessExecution(python, proxyArgs(port), { cwd: folder.uri.fsPath }),
+      new vscode.ProcessExecution(python, proxyArgs(port, mode), { cwd: folder.uri.fsPath }),
     );
     task.isBackground = true;
     task.presentationOptions = { reveal: vscode.TaskRevealKind.Silent, panel: vscode.TaskPanelKind.Dedicated };
@@ -167,8 +191,9 @@ export function activate(context: vscode.ExtensionContext): void {
     view.newRun();
     execution = await vscode.tasks.executeTask(task);
     ownsProxy(true);
+    log(`start: started the proxy (${mode}) on port ${port}`);
     await vscode.window.withProgress(
-      { location: vscode.ProgressLocation.Notification, title: "Starting Sulci (observe). The first start downloads the embedding model." },
+      { location: vscode.ProgressLocation.Notification, title: `Starting Sulci (${mode === "serve" ? "serving" : "observe"}). The first start downloads the embedding model.` },
       async () => {
         for (let i = 0; i < 300 && execution; i++) {
           if ((await feed.poll()).state === "running") return;
@@ -177,22 +202,105 @@ export function activate(context: vscode.ExtensionContext): void {
       },
     );
     if (feed.state === "running") {
-      void vscode.window.showInformationMessage(`Sulci is observing on port ${port}. Point your app's base URL at http://127.0.0.1:${port}/v1 (OpenAI) or http://127.0.0.1:${port} (Anthropic) and run it.`);
+      void vscode.window.showInformationMessage(`Sulci is ${mode === "serve" ? "serving answers from the cache" : "observing"} on port ${port}. Point your app's base URL at http://127.0.0.1:${port}/v1 (OpenAI) or http://127.0.0.1:${port} (Anthropic) and run it.`);
     } else if (execution) {
-      void vscode.window.showErrorMessage("Sulci didn't start within 5 minutes. Its output is in the terminal named \"" + TASK_NAME + "\".");
+      void vscode.window.showErrorMessage(`Sulci didn't start within 5 minutes. Its output is in the terminal named "${name}".`);
     }
   };
 
-  const stop = async () => {
+  const stop = async (): Promise<boolean> => {
     // dt-0003: the title bar shows Stop only while this window's proxy runs; from the Command Palette, say so once.
     if (!execution) {
       void vscode.window.showInformationMessage("Sulci isn't running from this window. A proxy started elsewhere is stopped where it was started.");
-      return;
+      return false;
     }
+    const ending = execution;
+    const ended = new Promise<void>((resolve) => {
+      const sub = vscode.tasks.onDidEndTaskProcess((e) => {
+        if (e.execution === ending) {
+          sub.dispose();
+          resolve();
+        }
+      });
+      setTimeout(() => {
+        sub.dispose();
+        resolve();
+      }, 10000);
+    });
+    const { port } = config();
+    const t0 = Date.now();
+    log(`stop: stopping the proxy on port ${port}`);
     execution.terminate();
     execution = undefined;
     ownsProxy(false);
     view.newRun();
+    await ended;
+    log(`stop: task ended after ${Date.now() - t0} ms`);
+    // dt-0004 v3: the task's end is not the port's release. Wait until nothing answers on the port,
+    // so a start that follows (switching to serve or observe) doesn't find the old proxy still there.
+    const free = await waitFor(async () => !(await answering(port)), 30000);
+    log(`stop: port ${port} ${free ? "free" : "STILL ANSWERING"} after ${Date.now() - t0} ms`);
+    if (!free) {
+      void vscode.window.showErrorMessage(`Sulci stopped its proxy, but something still answers on port ${port} after 30 seconds. Its terminal may still be open: close it, then start Sulci again.`);
+    }
+    return free;
+  };
+
+  // dt-0004: switching restarts this window's proxy in the other mode, on the same cache, after asking (to serve).
+  const switchTo = async (want: Mode) => {
+    if (want === "serve") {
+      const ok = await vscode.window.showWarningMessage(
+        "Serve answers from the cache? Your app will get a stored answer whenever Sulci matches a question, without calling your model. Rate and report the observe run first, so you know what it would serve.",
+        { modal: true },
+        "Serve from the cache",
+      );
+      if (ok !== "Serve from the cache") return;
+    }
+    if (execution && !(await stop())) return;
+    await start(want);
+  };
+
+  // dt-0004: the observe tools, run as visible tasks in the workspace, exactly as the walked editor recipe ran them.
+  const runTool = async (tool: ObserveTool) => {
+    const folder = vscode.workspace.workspaceFolders?.[0];
+    if (!folder) {
+      void vscode.window.showErrorMessage("Open your app's folder first.");
+      return;
+    }
+    if (!fs.existsSync(path.join(folder.uri.fsPath, OBSERVE_FILE))) {
+      void vscode.window.showInformationMessage("There's no observe run in this folder yet: start Sulci (observe) and run your app first.");
+      return;
+    }
+    if (tool === "forget") {
+      const ok = await vscode.window.showWarningMessage(
+        "Delete every observed question and answer in .sulci/observe.db? The counts stay, so Report and Summary still work; Rate needs the text.",
+        { modal: true },
+        "Delete the text",
+      );
+      if (ok !== "Delete the text") return;
+    }
+    const { python } = await choosePython(config().pythonPath, pythonFromExtension);
+    const label = { status: "status", rate: "rate would-be hits", report: "report", summary: "summary (for the dashboard)", forget: "forget questions and answers" }[tool];
+    const task = new vscode.Task(
+      taskDefinition(`observe-${tool}`),
+      folder,
+      `Sulci: observe ${label}`,
+      "Sulci",
+      new vscode.ProcessExecution(python, observeArgs(tool), { cwd: folder.uri.fsPath }),
+    );
+    task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, focus: tool === "rate", panel: vscode.TaskPanelKind.Dedicated };
+    toolRuns.set(await vscode.tasks.executeTask(task), tool);
+  };
+
+  // dt-0004: conversion point 1. Once per summary written: the priced view is the dashboard's, signed in.
+  const offerSavingsPreview = async (folder: vscode.WorkspaceFolder) => {
+    const pick = await vscode.window.showInformationMessage(
+      `Wrote ${SUMMARY_FILE}: numbers only, no questions or answers. To see this run priced with your own model's prices, import it under Savings preview in the Sulci dashboard (you sign in there).`,
+      "Open Savings preview",
+      "Show the file",
+    );
+    if (pick === "Open Savings preview") await vscode.env.openExternal(vscode.Uri.parse(tagLink(SAVINGS_PREVIEW, vscode.env.appName)));
+    if (pick === "Show the file") await vscode.window.showTextDocument(vscode.Uri.joinPath(folder.uri, SUMMARY_FILE));
   };
 
   const setup = async (opts?: { apply?: boolean }) => {
@@ -214,7 +322,7 @@ export function activate(context: vscode.ExtensionContext): void {
     }
     const advice = advise(findings);
     output.clear();
-    output.appendLine(`Sulci: Set up this project (${folder.name}): read ${files.length} source files on this machine.`);
+    output.appendLine(`Sulci: Set up this project (${folder.name}): read ${plural(files.length, "source file")} on this machine.`);
     for (const l of advice.lines) output.appendLine(`  • ${l}`);
     const langs = { python: files.some((f) => f.path.endsWith(".py")), node: files.some((f) => !f.path.endsWith(".py")) };
     const target = vscode.Uri.joinPath(folder.uri, ".vscode", "launch.json");
@@ -258,6 +366,14 @@ export function activate(context: vscode.ExtensionContext): void {
     await vscode.workspace.fs.createDirectory(vscode.Uri.joinPath(folder.uri, ".vscode"));
     await vscode.workspace.fs.writeFile(target, Buffer.from(p.text, "utf8"));
     result.applied = true;
+    // dt-0004: the proposal's diff tab is done: close it and show the file as written.
+    for (const group of vscode.window.tabGroups.all) {
+      for (const tab of group.tabs) {
+        const input = tab.input as { modified?: vscode.Uri } | undefined;
+        if (input?.modified?.scheme === PROPOSED) await vscode.window.tabGroups.close(tab);
+      }
+    }
+    if (!opts?.apply) await vscode.window.showTextDocument(target, { preview: false });
     output.appendLine(`  • Added to .vscode/launch.json: ${p.added.join(", ")}. Start Sulci (observe), open the file that starts your app, and run it from Run and Debug.`);
     return result;
   };
@@ -273,11 +389,17 @@ export function activate(context: vscode.ExtensionContext): void {
     status,
     { dispose: () => timer && clearInterval(timer) },
     vscode.tasks.onDidEndTaskProcess((e) => {
+      const tool = toolRuns.get(e.execution);
+      if (tool) {
+        toolRuns.delete(e.execution);
+        const folder = vscode.workspace.workspaceFolders?.[0];
+        if (tool === "summary" && e.exitCode === 0 && folder) void offerSavingsPreview(folder);
+      }
       if (execution && e.execution === execution) {
         execution = undefined;
         ownsProxy(false);
         view.newRun();
-        if (e.exitCode) void vscode.window.showErrorMessage(`Sulci stopped (exit ${e.exitCode}). Its output is in the terminal named "${TASK_NAME}".`);
+        if (e.exitCode) void vscode.window.showErrorMessage(`Sulci stopped (exit ${e.exitCode}). Its output is in the terminal named "${TASK_NAMES[mode]}".`);
       }
     }),
     vscode.workspace.onDidChangeConfiguration((e) => {
@@ -292,8 +414,17 @@ export function activate(context: vscode.ExtensionContext): void {
       void vscode.window.showInformationMessage(text);
       return text;
     }),
-    vscode.commands.registerCommand("sulci-cache.start", start),
-    vscode.commands.registerCommand("sulci-cache.stop", stop),
+    vscode.commands.registerCommand("sulci-cache.start", () => oneAtATime.run(() => start("observe"))),
+    vscode.commands.registerCommand("sulci-cache.serve", () => oneAtATime.run(() => switchTo("serve"))),
+    vscode.commands.registerCommand("sulci-cache.observe", () => oneAtATime.run(() => switchTo("observe"))),
+    vscode.commands.registerCommand("sulci-cache.status", () => runTool("status")),
+    vscode.commands.registerCommand("sulci-cache.rate", () => runTool("rate")),
+    vscode.commands.registerCommand("sulci-cache.report", () => runTool("report")),
+    vscode.commands.registerCommand("sulci-cache.summary", () => runTool("summary")),
+    vscode.commands.registerCommand("sulci-cache.forget", () => runTool("forget")),
+    // For the tests only: the link the Savings preview button opens in this editor.
+    vscode.commands.registerCommand("sulci-cache._savingsLink", () => tagLink(SAVINGS_PREVIEW, vscode.env.appName)),
+    vscode.commands.registerCommand("sulci-cache.stop", () => oneAtATime.run(stop)),
     // For the integration tests only (hidden from the Command Palette): what the view and the status bar show.
     vscode.commands.registerCommand("sulci-cache._state", async () => {
       await tick();   // finish any poll already running,

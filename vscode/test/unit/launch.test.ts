@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { atLeast, choosePython, proxyArgs, SELF_IGNORE } from "../../src/launch";
+import { atLeast, choosePython, observeArgs, plural, proxyArgs, SELF_IGNORE } from "../../src/launch";
 
 describe("launch", () => {
   it("starts the proxy observing, on this machine only, with its files in .sulci", () => {
@@ -23,6 +23,21 @@ describe("launch", () => {
     assert.ok(atLeast("1.13.0+local", "1.13.0"));
     assert.ok(!atLeast("1.12.0", "1.13.0"));
     assert.ok(!atLeast("0.0.0+unknown", "1.13.0"));
+  });
+  it("serves on the same cache without observing", () => {
+    const a = proxyArgs(8787, "serve");
+    assert.ok(!a.includes("--observe") && !a.includes("--observe-path"));
+    assert.equal(a[a.indexOf("--db-path") + 1], ".sulci/db");
+    assert.equal(a[a.indexOf("--host") + 1], "127.0.0.1");
+  });
+  it("runs the observe tools as the walked recipe did", () => {
+    assert.deepEqual(observeArgs("report"), ["-m", "sulci.observe", "report", ".sulci/observe.db"]);
+    assert.deepEqual(observeArgs("summary"),
+      ["-m", "sulci.observe", "summary", ".sulci/observe.db", "--out", ".sulci/observe-summary.json"]);
+  });
+  it("counts in words", () => {
+    assert.equal(plural(1, "source file"), "1 source file");
+    assert.equal(plural(3, "source file"), "3 source files");
   });
   it("makes the .sulci folder ignore itself", () => {
     assert.match(SELF_IGNORE, /^#.*\n\*\n$/);
