@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Sulci Labs Inc.
+/** dt-0002: how sulci-proxy is started. Pure functions, unit-tested; extension.ts runs them as a VS Code task. */
+
+export const MIN_SULCI = "1.13.0";
+
+/** The proxy's arguments for observe mode, all paths inside the workspace's .sulci folder, on this machine only. */
+export function proxyArgs(port: number): string[] {
+  return [
+    "-m", "sulci.proxy",
+    "--backend", "sqlite",
+    "--db-path", ".sulci/db",
+    "--host", "127.0.0.1",
+    "--port", String(port),
+    "--observe",
+    "--observe-path", ".sulci/observe.db",
+  ];
+}
+
+/** Which Python runs the proxy: the setting, else the Python extension's interpreter, else python3. */
+export async function choosePython(
+  setting: string | undefined,
+  fromPythonExtension: () => Promise<string | undefined>,
+): Promise<{ python: string; source: "setting" | "python-extension" | "default" }> {
+  if (setting && setting.trim()) return { python: setting.trim(), source: "setting" };
+  try {
+    const p = await fromPythonExtension();
+    if (p && p.trim()) return { python: p.trim(), source: "python-extension" };
+  } catch {
+    // no Python extension, or no interpreter chosen: fall through
+  }
+  return { python: process.platform === "win32" ? "python" : "python3", source: "default" };
+}
+
+/** A Python one-liner that prints sulci's version if, and only if, the proxy with the call feed is importable. */
+export const CHECK_SCRIPT =
+  "import sulci, sulci.proxy.app as a; a.CALLS_DEFAULT; print(sulci.__version__)";
+
+export const INSTALL_LINE = `pip install "sulci[sqlite,proxy]>=${MIN_SULCI}"`;
+
+/** True when version a >= b, comparing the leading numbers ("1.13.0", "1.13.0+local" and "1.14.0rc1" all work). */
+export function atLeast(a: string, b: string): boolean {
+  const n = (v: string) => (v.match(/^\d+(\.\d+)*/)?.[0] ?? "0").split(".").map(Number);
+  const x = n(a), y = n(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d) return d > 0;
+  }
+  return true;
+}
+
+/** The contents of .sulci/.gitignore: the folder ignores itself, so the observe file's question and answer text is
+ *  never committed by accident, and the user's own .gitignore is not touched. */
+export const SELF_IGNORE = "# Written by the Sulci Cache extension: this folder holds observed questions and answers.\n*\n";

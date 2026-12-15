@@ -41,4 +41,22 @@ FEED="$(curl -sf "http://127.0.0.1:$PROXY_PORT/calls" | "$PY" -c 'import json,sy
 [ "$FEED" = "miss hit" ] || die "GET /calls says '$FEED', expected 'miss hit'"
 curl -sf "http://127.0.0.1:$PROXY_PORT/calls" | grep -q "semantic caching" && die "question text reached /calls"
 
-echo "E2E OK: the app saw miss then hit; the provider got 1 call; /calls agrees; no text in the feed."
+echo "E2E OK (serving): the app saw miss then hit; the provider got 1 call; /calls agrees; no text in the feed."
+"$PY" "$ROOT/tools/check_feed_contract.py" "http://127.0.0.1:$PROXY_PORT" || die "the feed's contract with the extension"
+
+# Observe mode, as the extension starts it: every call goes to the provider; the feed carries the verdicts.
+OBS_PORT=$((PROXY_PORT + 1))
+(cd "$WORK" && exec "$PY" -m sulci.proxy --backend sqlite --db-path "$WORK/odb" --port "$OBS_PORT" \
+   --openai-upstream "http://127.0.0.1:$STUB_PORT" --observe --observe-path "$WORK/observe.db") > "$WORK/proxy.log" 2>&1 & pids+=($!)
+for _ in $(seq 1 240); do
+  curl -sf "http://127.0.0.1:$OBS_PORT/healthz" >/dev/null 2>&1 && break
+  sleep 1
+done
+OUT="$(OPENAI_API_KEY=sk-stub OPENAI_BASE_URL="http://127.0.0.1:$OBS_PORT/v1" \
+  "$PY" "$ROOT/sample-app/app.py" "What is semantic caching?" "What is semantic caching?")" || die "the sample app failed (observe)"
+VERDICTS="$(curl -sf "http://127.0.0.1:$OBS_PORT/calls" | "$PY" -c 'import json,sys; p=json.load(sys.stdin); print(p["observing"], " ".join(c["observe"] or "-" for c in p["calls"]))')"
+[ "$VERDICTS" = "True would-miss would-hit" ] || die "observe feed says '$VERDICTS', expected 'True would-miss would-hit'"
+COUNT="$(curl -sf "http://127.0.0.1:$STUB_PORT/count" | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["count"])')"
+[ "$COUNT" = "3" ] || die "the stub provider got $COUNT calls in all, expected 3 (1 serving + 2 observed)"
+"$PY" "$ROOT/tools/check_feed_contract.py" "http://127.0.0.1:$OBS_PORT" || die "the feed's contract (observe)"
+echo "E2E OK (observe): both calls went to the provider; the feed said would-miss then would-hit."

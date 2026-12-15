@@ -4,9 +4,9 @@ Try Sulci Cache from your editor and CI: VS Code extension, Dev Container Featur
 
 | Folder | What | Status |
 |---|---|---|
-| `vscode/` | The VS Code extension, `sulci-labs.sulci-cache` (also for editors that install from Open VSX) | Skeleton, not published |
+| `vscode/` | The VS Code extension, `sulci-labs.sulci-cache` (also for editors that install from Open VSX) | Start/stop in observe mode, the Calls view; not published |
 | `sample-app/` | A tiny app that calls a model through the OpenAI SDK and knows nothing about Sulci | Used by CI |
-| `tools/` | A stand-in model provider and the end-to-end check | Used by CI |
+| `tools/` | A stand-in model provider, the end-to-end check, and the check that the proxy's feed still matches what the extension reads | Used by CI |
 
 Everything here is tested against the **released** `sulci` library from PyPI, not a development copy. The editor
 recipes that work today, without the extension, are in
