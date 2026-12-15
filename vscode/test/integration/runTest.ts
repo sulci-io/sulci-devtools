@@ -1,4 +1,6 @@
 // Downloads VS Code at the lowest version the extension declares and at the current stable, and runs the suite in each.
+import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 import { runTests } from "@vscode/test-electron";
 
@@ -8,11 +10,14 @@ async function main(): Promise<void> {
   const versions = (process.env.SULCI_VSCODE_VERSIONS ?? "1.140.0,stable").split(",");
   for (const version of versions) {
     console.log(`── VS Code ${version} ──`);
+    // dt-0003: a fresh copy of the fixture app for each run, opened as the workspace (Set up writes into it).
+    const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "sulci-ws-"));
+    fs.cpSync(path.resolve(__dirname, "../../../test/fixtures/workspace"), workspace, { recursive: true });
     await runTests({
       version,
       extensionDevelopmentPath,
       extensionTestsPath,
-      launchArgs: ["--disable-extensions", "--disable-workspace-trust"],
+      launchArgs: [workspace, "--disable-extensions", "--disable-workspace-trust"],
     });
   }
 }

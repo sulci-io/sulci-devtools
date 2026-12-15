@@ -2,7 +2,7 @@
   "name": "sulci-cache",
   "displayName": "Sulci Cache",
   "description": "Try Sulci, a semantic cache for your AI app's model calls, on your own app from the editor. Preview: not yet published.",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "publisher": "sulci-labs",
   "license": "Apache-2.0",
   "private": true,
@@ -24,6 +24,12 @@
   ],
   "contributes": {
     "commands": [
+      {
+        "command": "sulci-cache.setup",
+        "title": "Set up this project",
+        "category": "Sulci",
+        "icon": "$(gear)"
+      },
       {
         "command": "sulci-cache.start",
         "title": "Start (observe)",
@@ -57,11 +63,16 @@
       "view/title": [
         {
           "command": "sulci-cache.start",
-          "when": "view == sulciCache.calls",
+          "when": "view == sulciCache.calls && !sulciCache.ownsProxy",
           "group": "navigation@1"
         },
         {
           "command": "sulci-cache.stop",
+          "when": "view == sulciCache.calls && sulciCache.ownsProxy",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sulci-cache.setup",
           "when": "view == sulciCache.calls",
           "group": "navigation@2"
         }
@@ -106,6 +117,12 @@
         "type": "sulci-cache",
         "properties": {}
       }
+    ],
+    "viewsWelcome": [
+      {
+        "view": "sulciCache.calls",
+        "contents": "Run your own app through Sulci and see what the cache would do with each call.\n[Set up this project](command:sulci-cache.setup)\n[Start (observe)](command:sulci-cache.start)"
+      }
     ]
   },
   "scripts": {
@@ -115,7 +132,8 @@
     "test:unit": "npm run compile-tests && mocha out/test/unit/**/*.test.js",
     "test:integration": "npm run build && npm run compile-tests && node out/test/integration/runTest.js",
     "package": "npm run build && vsce package --no-dependencies --out sulci-cache.vsix",
-    "vscode:prepublish": "npm run build"
+    "vscode:prepublish": "npm run build",
+    "test:bundle": "npm run build && node test/bundle-loads.cjs"
   },
   "devDependencies": {
     "@types/mocha": "10.0.10",
@@ -126,5 +144,8 @@
     "esbuild": "0.28.2",
     "mocha": "12.0.3",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1"
   }
 }

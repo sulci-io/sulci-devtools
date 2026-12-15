@@ -13,7 +13,7 @@ export interface Row {
 }
 
 /** Pure: one call as a row (exported for tests). Never shows request or response text: the feed has none. */
-export function rowFor(c: CallRecord, observing: boolean): Row {
+export function rowFor(c: CallRecord, observing: boolean, earlier = false): Row {
   const kind = kindOf(c, observing);
   const why = explain(c.reason);
   const sim = c.similarity === null || c.similarity === undefined ? "" : `similarity ${c.similarity.toFixed(3)} · `;
@@ -22,11 +22,14 @@ export function rowFor(c: CallRecord, observing: boolean): Row {
     "would-refuse": "shield", skipped: "debug-step-over", error: "error" }[kind];
   return {
     label: `${kind}${c.model ? ` · ${c.model}` : ""}`,
-    description: `${sim}${c.ms} ms · ${time}${why ? " · " + (c.reason ?? "") : ""}`,
+    // dt-0003: when observing, every call goes to the model, so its time is the model's, not what a hit would take.
+    description: `${earlier ? "earlier run · " : ""}${sim}${observing ? "model " : ""}${c.ms} ms · ${time}${why ? " · " + (c.reason ?? "") : ""}`,
     tooltip: [
       `#${c.seq} ${c.route} → HTTP ${c.status}`,
       `x-sulci-cache: ${c.cache ?? "—"}` + (c.observe ? ` · x-sulci-observe: ${c.observe}` : ""),
       why ?? "",
+      observing ? "Observing: every call goes to your model, and this is its time. A hit would not have called the model." : "",
+      earlier ? "From an earlier run of the proxy." : "",
       c.status >= 400 ? "Your model provider (or the proxy) answered with an error; check the app's output." : "",
     ].filter(Boolean).join("\n"),
     icon,

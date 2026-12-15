@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run test:unit
+      - name: The built bundle loads (before any editor is downloaded)
+        run: npm run test:bundle
       - name: Package (never published from CI)
         run: npm run package
       - name: The package holds only what it should
