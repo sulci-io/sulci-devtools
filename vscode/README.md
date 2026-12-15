@@ -4,7 +4,7 @@ Try Sulci, a semantic cache for your AI app's model calls, on your own app witho
 through Sulci in **observe mode**: every call still goes to your model and your app gets the model's answer, while the
 **Calls** view shows what the cache would have done with each call, and why.
 
-## What it does today (0.0.3)
+## What it does today (0.0.4)
 - **Sulci: Set up this project** reads your app's source on this machine to find how it calls a model (the OpenAI or
   Anthropic SDK, LiteLLM, LangChain), and says what can't go through the proxy yet: the OpenAI Responses API, and
   Gemini (use the library for those). Then it shows a diff adding a **Run app through Sulci (observe)** launch
@@ -23,6 +23,16 @@ through Sulci in **observe mode**: every call still goes to your model and your 
   run stay listed, marked as an earlier run. When observing, each row's time is your model's, since every call goes
   to it. A proxy you started yourself on the same port (for example with the
   [editor recipes](https://github.com/sulci-io/sulci-oss/tree/main/examples/editors)) is watched the same way.
+
+- **Rate, Report, Summary, Status, Forget** (the Calls view's `…` menu, or the Command Palette) run
+  `python -m sulci.observe` on `.sulci/observe.db` in a terminal you can see. **Rate** shows each would-be hit's
+  cached answer next to your model's, and you judge them. **Summary** writes `.sulci/observe-summary.json` with numbers
+  only, no questions or answers, and offers to open the dashboard's **Savings preview**, where you can import it and
+  see the run priced with your own model's prices (you sign in there). **Forget** deletes the stored text, after
+  asking.
+- **Switch to serving from the cache** (⚡ in the title bar while Sulci runs) restarts the proxy on the same cache,
+  serving answers, after a confirmation. **Switch back to observing** undoes it.
+- Links to sulci.io and the dashboard say which editor they came from (`utm_source`, `utm_medium=extension`).
 
 Streamed calls go straight to your model and show as skipped. Works in VS Code 1.140 and later, and in editors built on
 it that install from Open VSX.

@@ -6,6 +6,7 @@ export async function run(): Promise<void> {
   mocha.addFile(path.resolve(__dirname, "extension.test.js"));
   mocha.addFile(path.resolve(__dirname, "feed.test.js"));
   mocha.addFile(path.resolve(__dirname, "setup.test.js"));
+  mocha.addFile(path.resolve(__dirname, "tasks.test.js"));
   await new Promise<void>((resolve, reject) => {
     mocha.run((failures) => (failures ? reject(new Error(`${failures} test(s) failed`)) : resolve()));
   });

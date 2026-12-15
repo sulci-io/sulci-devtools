@@ -4,17 +4,35 @@
 
 export const MIN_SULCI = "1.13.0";
 
-/** The proxy's arguments for observe mode, all paths inside the workspace's .sulci folder, on this machine only. */
-export function proxyArgs(port: number): string[] {
-  return [
+export type Mode = "observe" | "serve";
+
+/** The proxy's arguments, all paths inside the workspace's .sulci folder, on this machine only. Observe by default;
+ *  dt-0004: serving uses the same cache (.sulci/db), so the answers observed are the ones served. */
+export function proxyArgs(port: number, mode: Mode = "observe"): string[] {
+  const args = [
     "-m", "sulci.proxy",
     "--backend", "sqlite",
     "--db-path", ".sulci/db",
     "--host", "127.0.0.1",
     "--port", String(port),
-    "--observe",
-    "--observe-path", ".sulci/observe.db",
   ];
+  if (mode === "observe") args.push("--observe", "--observe-path", ".sulci/observe.db");
+  return args;
+}
+
+/** dt-0004: the observe tools (python -m sulci.observe), as the 12-14 editor walks ran them. */
+export type ObserveTool = "status" | "rate" | "report" | "summary" | "forget";
+export const OBSERVE_FILE = ".sulci/observe.db";
+export const SUMMARY_FILE = ".sulci/observe-summary.json";
+
+export function observeArgs(tool: ObserveTool): string[] {
+  const args = ["-m", "sulci.observe", tool, OBSERVE_FILE];
+  if (tool === "summary") args.push("--out", SUMMARY_FILE);
+  return args;
+}
+
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
 }
 
 /** Which Python runs the proxy: the setting, else the Python extension's interpreter, else python3. */
