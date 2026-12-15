@@ -1,10 +1,18 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0]
+The first public release, on the VS Code Marketplace and Open VSX, as **Sulci Cache** from Sulci Labs
+(`sulci-labs.sulci-cache`). It brings together the work below. New in this version:
+- dt-0005: the listing (icon, description, the README), a NOTICE with the Sulci trademark terms, and the release
+  workflow, which publishes with trusted publishing (no stored tokens) after the owner approves it.
+- dt-0004 v3: switching between observing and serving waits until the old proxy has let go of the port before starting
+  the new one (the task can end hundreds of milliseconds before the port is free), and says so if it never does. Start,
+  Stop and the switches run one at a time, so a double click starts one proxy. Each step is logged, with its timing,
+  in the **Sulci** output channel.
+
+## Before 0.1.0 (not published)
 - dt-0004: the observe tools (**Rate**, **Report**, **Summary**, **Status**, **Forget**, the last after asking) as
-  visible tasks, as the 12-14 walks ran them; after a **Summary**, one offer to open the dashboard's Savings preview
-  (conversion point 1); `utm_source`/`utm_medium` on sulci.io and dashboard links (conversion point 2, which became
-  utm_ on 12-15); **Switch to serving from the cache** (after a confirmation) and back, on the same `.sulci/db`. From
+  visible tasks, as the 12-14 walks ran them; after a **Summary**, one offer to open the dashboard's Savings preview; `utm_source`/`utm_medium` on sulci.io and dashboard links; **Switch to serving from the cache** (after a confirmation) and back, on the same `.sulci/db`. From
   the dt-0003 walk: the diff tab closes after Add and `launch.json` opens; "1 source file". v2: each Sulci task has its
   own `kind` (v1's Rate restarted the proxy, because VS Code saw one task); polling slows to 5 s while the Calls view
   is hidden.
