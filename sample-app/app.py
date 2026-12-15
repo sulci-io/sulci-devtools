@@ -21,7 +21,11 @@ def main(argv: list[str]) -> int:
     for q in questions:
         r = client.chat.completions.with_raw_response.create(model=model, messages=[{"role": "user", "content": q}])
         answer = r.parse().choices[0].message.content
-        print(f"[{r.headers.get('x-sulci-cache', 'no-sulci')}] {q} -> {answer}")
+        # dt-0003: observing, x-sulci-cache is always "miss" (every call goes to the model); the verdict is x-sulci-observe.
+        label = r.headers.get("x-sulci-cache", "no-sulci")
+        if r.headers.get("x-sulci-observe"):
+            label += "/" + r.headers["x-sulci-observe"]
+        print(f"[{label}] {q} -> {answer}")
     return 0
 
 

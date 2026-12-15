@@ -44,4 +44,11 @@ describe("counts and rows", () => {
     const h = rowFor(c({ cache: "hit", similarity: 0.973, ms: 24 }), false);
     assert.match(h.description, /^similarity 0\.973 · 24 ms · /);
   });
+  it("labels the time as the model's when observing, and marks an earlier run", () => {
+    const o = rowFor(c({ observe: "would-hit", similarity: 0.973, ms: 7115 }), true);
+    assert.match(o.description, /^similarity 0\.973 · model 7115 ms · /);
+    assert.match(o.tooltip, /every call goes to your model/);
+    const e = rowFor(c({ observe: "would-miss" }), true, true);
+    assert.match(e.description, /^earlier run · /);
+  });
 });

@@ -1,0 +1,39 @@
+import * as assert from "node:assert/strict";
+import { advise, scanText } from "../../src/scan";
+
+describe("scan and advise", () => {
+  it("finds the OpenAI and Anthropic SDKs in Python and JavaScript", () => {
+    const f = [
+      ...scanText("app.py", "from openai import OpenAI\nimport anthropic\n"),
+      ...scanText("index.ts", 'import OpenAI from "openai";\nimport Anthropic from "@anthropic-ai/sdk";\n'),
+    ];
+    assert.deepEqual(f.map((x) => `${x.kind}@${x.file}:${x.line}`),
+      ["openai@app.py:1", "anthropic@app.py:2", "openai@index.ts:1", "anthropic@index.ts:2"]);
+    const a = advise(f);
+    assert.equal(a.ok, true);
+    assert.match(a.lines[0], /OPENAI_BASE_URL/);
+  });
+  it("warns about the Responses API, which the proxy can't serve", () => {
+    const a = advise(scanText("app.py", "from openai import OpenAI\nr = client.responses.create(model='x', input='hi')\n"));
+    assert.equal(a.ok, false);
+    assert.ok(a.lines.some((l) => /Responses API is used \(app\.py:2\)/.test(l)));
+  });
+  it("points a Gemini app to the library for now", () => {
+    for (const src of ["from google import genai", "import google.genai as g", 'import { GoogleGenAI } from "@google/genai";',
+      'base = "https://generativelanguage.googleapis.com/v1beta/openai/"']) {
+      const a = advise(scanText("g.py", src));
+      assert.equal(a.ok, false, src);
+      assert.ok(a.lines.some((l) => /sulci\.llm\.gemini/.test(l)), src);
+    }
+  });
+  it("notes streaming, and says when no SDK was found", () => {
+    assert.ok(advise(scanText("a.py", "client.chat.completions.create(stream=True)")).lines.some((l) => /show as skipped/.test(l)));
+    assert.match(advise([]).lines[0], /No OpenAI or Anthropic SDK/);
+  });
+  it("skips minified lines and makes no figure claim", () => {
+    assert.deepEqual(scanText("m.js", "x".repeat(500) + 'require("openai")'), []);
+    for (const l of advise(scanText("a.py", "from openai import OpenAI\nstream=True\nfrom google import genai")).lines) {
+      assert.doesNotMatch(l, /%|\$|×/);
+    }
+  });
+});

@@ -56,6 +56,8 @@ OUT="$(OPENAI_API_KEY=sk-stub OPENAI_BASE_URL="http://127.0.0.1:$OBS_PORT/v1" \
   "$PY" "$ROOT/sample-app/app.py" "What is semantic caching?" "What is semantic caching?")" || die "the sample app failed (observe)"
 VERDICTS="$(curl -sf "http://127.0.0.1:$OBS_PORT/calls" | "$PY" -c 'import json,sys; p=json.load(sys.stdin); print(p["observing"], " ".join(c["observe"] or "-" for c in p["calls"]))')"
 [ "$VERDICTS" = "True would-miss would-hit" ] || die "observe feed says '$VERDICTS', expected 'True would-miss would-hit'"
+OLABELS="$(echo "$OUT" | sed -n 's/^\[\([^]]*\)\].*/\1/p' | tr '\n' ' ')"
+[ "$OLABELS" = "miss/would-miss miss/would-hit " ] || die "the app printed '$OLABELS' when observing, expected 'miss/would-miss miss/would-hit '"
 COUNT="$(curl -sf "http://127.0.0.1:$STUB_PORT/count" | "$PY" -c 'import json,sys; print(json.load(sys.stdin)["count"])')"
 [ "$COUNT" = "3" ] || die "the stub provider got $COUNT calls in all, expected 3 (1 serving + 2 observed)"
 "$PY" "$ROOT/tools/check_feed_contract.py" "http://127.0.0.1:$OBS_PORT" || die "the feed's contract (observe)"

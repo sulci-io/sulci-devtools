@@ -1,6 +1,11 @@
 # Changelog
 
 ## [Unreleased]
+- dt-0003: **Sulci: Set up this project**. It reads the app's source on this machine, warns about the Responses API and
+  Gemini (library for now), notes streaming, and proposes a launch configuration in a diff, merged into an existing
+  `launch.json` with its comments kept. Nothing is written without Add. From the 12-15 walk: a short top line with a
+  tooltip; Start or Stop shown by state; rows from a stopped run marked "earlier run"; observing, the time reads
+  "model … ms"; the install command can be typed into a terminal (not run); the sample app prints the observe verdict.
 - dt-0002: **Sulci: Start (observe)** and **Stop**, run as a visible task; the **Calls** view, reading sulci-proxy's
   `GET /calls` (sulci 1.13.0), with every reason code in plain words; a status bar with counts only. It notices a proxy
   restart and calls that passed before they could be shown. `.sulci/` ignores itself in git. Settings
