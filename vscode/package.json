@@ -2,7 +2,7 @@
   "name": "sulci-cache",
   "displayName": "Sulci Cache",
   "description": "Try Sulci, a semantic cache for your AI app's model calls, on your own app from the editor. Preview: not yet published.",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "publisher": "sulci-labs",
   "license": "Apache-2.0",
   "private": true,
@@ -19,13 +19,92 @@
     "Other"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
+      {
+        "command": "sulci-cache.start",
+        "title": "Start (observe)",
+        "category": "Sulci",
+        "icon": "$(play)"
+      },
+      {
+        "command": "sulci-cache.stop",
+        "title": "Stop",
+        "category": "Sulci",
+        "icon": "$(debug-stop)"
+      },
       {
         "command": "sulci-cache.about",
         "title": "About",
         "category": "Sulci"
+      },
+      {
+        "command": "sulci-cache._state",
+        "title": "Internal: view state (tests)",
+        "category": "Sulci"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "sulci-cache._state",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "sulci-cache.start",
+          "when": "view == sulciCache.calls",
+          "group": "navigation@1"
+        },
+        {
+          "command": "sulci-cache.stop",
+          "when": "view == sulciCache.calls",
+          "group": "navigation@2"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "sulciCache",
+          "title": "Sulci",
+          "icon": "media/sulci.svg"
+        }
+      ]
+    },
+    "views": {
+      "sulciCache": [
+        {
+          "id": "sulciCache.calls",
+          "name": "Calls"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Sulci Cache",
+      "properties": {
+        "sulciCache.port": {
+          "type": "number",
+          "default": 8787,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "The port sulci-proxy listens on (127.0.0.1 only). The Calls view watches this port, whether or not this window started the proxy."
+        },
+        "sulciCache.pythonPath": {
+          "type": "string",
+          "default": "",
+          "description": "The Python that runs sulci-proxy (sulci 1.13.0 or later with the proxy extra). Empty: the Python extension's interpreter, else python3."
+        }
+      }
+    },
+    "taskDefinitions": [
+      {
+        "type": "sulci-cache",
+        "properties": {}
       }
     ]
   },
