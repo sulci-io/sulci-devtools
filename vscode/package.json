@@ -1,0 +1,51 @@
+{
+  "name": "sulci-cache",
+  "displayName": "Sulci Cache",
+  "description": "Try Sulci, a semantic cache for your AI app's model calls, on your own app from the editor. Preview: not yet published.",
+  "version": "0.0.1",
+  "publisher": "sulci-labs",
+  "license": "Apache-2.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sulci-io/sulci-devtools.git",
+    "directory": "vscode"
+  },
+  "homepage": "https://sulci.io",
+  "engines": {
+    "vscode": "^1.140.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "sulci-cache.about",
+        "title": "About",
+        "category": "Sulci"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "typecheck": "tsc -p . --noEmit",
+    "compile-tests": "tsc -p tsconfig.test.json",
+    "test:unit": "npm run compile-tests && mocha out/test/unit/**/*.test.js",
+    "test:integration": "npm run build && npm run compile-tests && node out/test/integration/runTest.js",
+    "package": "npm run build && vsce package --no-dependencies --out sulci-cache.vsix",
+    "vscode:prepublish": "npm run build"
+  },
+  "devDependencies": {
+    "@types/mocha": "10.0.10",
+    "@types/node": "22.20.8",
+    "@types/vscode": "1.140.0",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "mocha": "12.0.3",
+    "typescript": "5.9.3"
+  }
+}
