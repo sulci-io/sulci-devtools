@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.1]
+Fixes from the 2026-12-16 walks of 0.1.0 in VS Code, Grok Build and Devin Desktop (dt-0007):
+- **Which Python.** Start logs the Python it runs, and why, in the **Sulci** output channel: the `sulciCache.pythonPath`
+  setting, the interpreter your Python extension selected, or the default. It also logs the sulci version found for it.
+  The "sulci isn't installed" message says the same. In VS Code, a setting left over from an earlier project quietly
+  ran a different Python.
+- The README and the setting's description say the setting comes first, even over an interpreter you've selected.
+- **Gemini:** sulci 1.14.0's `sulci-proxy --openai-base-url` reaches Gemini's OpenAI-compatible endpoint. Set up and the
+  README now say so, and that Start doesn't pass the flag yet. Previously they said "from the next sulci release".
+- **Summary** also offers **Reveal in Finder** (File Explorer on Windows; Open the folder elsewhere). The macOS file
+  dialog hides `.sulci`, so the file was hard to find when importing it into Savings preview.
+- **The Calls view:** a row whose answer wasn't stored now starts with `not stored (reason)`. Before, the reason came
+  last, and a normal-width panel cut it off, so the row read as a plain would-hit. The tooltip of an observed would-hit
+  that wasn't stored says the would-hit is the earlier stored answer.
+- The `identifier_guard` explanation names abbreviations with a digit, such as `2FA`, and no longer says "or served".
+
 ## [0.1.0]
 The first public release, on the VS Code Marketplace and Open VSX, as **Sulci Cache** from Sulci Labs
 (`sulci-labs.sulci-cache`). It brings together the work below. New in this version:

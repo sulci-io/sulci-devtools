@@ -63,7 +63,7 @@ export function advise(findings: Finding[]): Advice {
   }
   if (has("gemini")) {
     ok = false;
-    lines.push(`Google's Gemini SDK or API is used (${where("gemini")}). The proxy reaches Gemini only through its OpenAI-compatible endpoint, from the next sulci release. Today, use the library's sulci.llm.gemini helper: ${LIB}`);
+    lines.push(`Google's Gemini SDK or API is used (${where("gemini")}). Since sulci 1.14.0 the proxy can reach Gemini through its OpenAI-compatible endpoint (sulci-proxy --openai-base-url), but Start doesn't pass that yet. Run sulci-proxy yourself with it, or use the library's sulci.llm.gemini helper: ${LIB}`);
   }
   if (has("stream")) lines.push(`Streaming is used (${where("stream")}). Streamed calls go straight to your model and show as skipped, until streaming support arrives.`);
   if (!has("openai") && !has("anthropic") && !has("gemini") && !has("responses") && !has("litellm") && !has("langchain")) {

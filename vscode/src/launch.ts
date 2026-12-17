@@ -50,6 +50,20 @@ export async function choosePython(
   return { python: process.platform === "win32" ? "python" : "python3", source: "default" };
 }
 
+/** dt-0007: why this Python, in words, for the Sulci output channel and the error message (W1: the setting won). */
+export function pythonSourceWords(source: "setting" | "python-extension" | "default"): string {
+  return {
+    setting: "the sulciCache.pythonPath setting, which comes before the selected interpreter",
+    "python-extension": "the interpreter your Python extension has selected",
+    default: "the default: no sulciCache.pythonPath setting and no interpreter from the Python extension",
+  }[source];
+}
+
+/** dt-0007: the button that shows the summary file in the OS file manager (W1b: macOS's dialogs hide .sulci). */
+export function revealLabel(platform: string): string {
+  return platform === "darwin" ? "Reveal in Finder" : platform === "win32" ? "Reveal in File Explorer" : "Open the folder";
+}
+
 /** A Python one-liner that prints sulci's version if, and only if, the proxy with the call feed is importable. */
 export const CHECK_SCRIPT =
   "import sulci, sulci.proxy.app as a; a.CALLS_DEFAULT; print(sulci.__version__)";

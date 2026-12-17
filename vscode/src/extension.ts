@@ -15,7 +15,7 @@ import { Feed, FetchJson } from "./feed";
 import { Counts } from "./counts";
 import { CallsView } from "./callsView";
 import { CHECK_SCRIPT, INSTALL_LINE, MIN_SULCI, Mode, ObserveTool, OBSERVE_FILE, SELF_IGNORE, SUMMARY_FILE, atLeast,
-  choosePython, observeArgs, plural, proxyArgs } from "./launch";
+  choosePython, observeArgs, plural, proxyArgs, pythonSourceWords, revealLabel } from "./launch";
 import { SAVINGS_PREVIEW, tagLink } from "./links";
 import { taskDefinition } from "./tasks";
 import { OneAtATime, waitFor } from "./wait";
@@ -154,11 +154,13 @@ export function activate(context: vscode.ExtensionContext): void {
       return;
     }
     const { python, source } = await choosePython(pythonPath, pythonFromExtension);
+    log(`start: python ${python} (${pythonSourceWords(source)})`);
     const v = await sulciVersion(python, folder.uri.fsPath);
+    log(`start: sulci ${v ?? "not found"} for that python`);
     if (!v || !atLeast(v, MIN_SULCI)) {
       const cmd = `"${python}" -m ${INSTALL_LINE}`;
       const pick = await vscode.window.showErrorMessage(
-        `${v ? `sulci ${v} is` : "sulci with the proxy is not"} installed for ${python} (${source}). Sulci needs ${MIN_SULCI} or later.`,
+        `${v ? `sulci ${v} is` : "sulci with the proxy is not"} installed for ${python}, from ${pythonSourceWords(source)}. Sulci needs ${MIN_SULCI} or later.`,
         "Put the install command in a terminal",
         "Copy the install command",
       );
@@ -298,9 +300,13 @@ export function activate(context: vscode.ExtensionContext): void {
       `Wrote ${SUMMARY_FILE}: numbers only, no questions or answers. To see this run priced with your own model's prices, import it under Savings preview in the Sulci dashboard (you sign in there).`,
       "Open Savings preview",
       "Show the file",
+      revealLabel(process.platform),
     );
     if (pick === "Open Savings preview") await vscode.env.openExternal(vscode.Uri.parse(tagLink(SAVINGS_PREVIEW, vscode.env.appName)));
     if (pick === "Show the file") await vscode.window.showTextDocument(vscode.Uri.joinPath(folder.uri, SUMMARY_FILE));
+    if (pick === revealLabel(process.platform)) {
+      await vscode.commands.executeCommand("revealFileInOS", vscode.Uri.joinPath(folder.uri, SUMMARY_FILE));
+    }
   };
 
   const setup = async (opts?: { apply?: boolean }) => {

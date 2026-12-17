@@ -30,7 +30,7 @@ const EXACT: Record<string, string> = {
   finish_function_call: "The model answered with a function call, not text, so it wasn't stored.",
   finish_missing: "The model didn't say how its answer ended, so it wasn't stored.",
   refusal: "The model declined to answer, so the refusal wasn't stored.",
-  identifier_guard: "The answer names a code or number (an order number, a version, a year) that the question doesn't, so it wasn't stored or served.",
+  identifier_guard: "The answer names a code or number the question doesn't (an order number, a version, a year, or an abbreviation with a digit such as 2FA), so it wasn't stored.",
   answer_email: "The answer contains an email address: not stored.",
   answer_card_number: "The answer contains a card number: not stored.",
   answer_phone: "The answer contains a phone number: not stored.",
