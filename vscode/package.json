@@ -2,7 +2,7 @@
   "name": "sulci-cache",
   "displayName": "Sulci Cache",
   "description": "Try Sulci Cache from Sulci Labs on your own AI app, from the editor: see what a context-aware semantic cache would do with each model call, then serve answers from it.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "sulci-labs",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -207,7 +207,7 @@
         "sulciCache.pythonPath": {
           "type": "string",
           "default": "",
-          "description": "The Python that runs sulci-proxy (sulci 1.13.0 or later with the proxy extra). Empty: the Python extension's interpreter, else python3."
+          "description": "The Python that runs sulci-proxy (sulci 1.13.0 or later with the proxy extra). If set, it is used even when the Python extension has selected another interpreter. Empty: the Python extension's interpreter, else python3."
         }
       }
     },

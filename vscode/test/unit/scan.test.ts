@@ -18,12 +18,15 @@ describe("scan and advise", () => {
     assert.equal(a.ok, false);
     assert.ok(a.lines.some((l) => /Responses API is used \(app\.py:2\)/.test(l)));
   });
-  it("points a Gemini app to the library for now", () => {
+  it("points a Gemini app to the library or --openai-base-url", () => {
     for (const src of ["from google import genai", "import google.genai as g", 'import { GoogleGenAI } from "@google/genai";',
       'base = "https://generativelanguage.googleapis.com/v1beta/openai/"']) {
       const a = advise(scanText("g.py", src));
       assert.equal(a.ok, false, src);
       assert.ok(a.lines.some((l) => /sulci\.llm\.gemini/.test(l)), src);
+      // dt-0007: 1.14.0 has --openai-base-url; Start doesn't pass it yet
+      assert.ok(a.lines.some((l) => /1\.14\.0/.test(l) && /--openai-base-url/.test(l) && /Start doesn't pass/.test(l)), src);
+      assert.ok(!a.lines.some((l) => /next sulci release/.test(l)), src);
     }
   });
   it("notes streaming, and says when no SDK was found", () => {

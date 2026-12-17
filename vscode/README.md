@@ -12,15 +12,18 @@ rather than quoting a number.
 
 ## Requirements
 - VS Code 1.140 or later, or an editor built on it that installs extensions from Open VSX.
-- Python with the Sulci library and its proxy: `pip install "sulci[sqlite,proxy]>=1.13.0"`. The extension uses the
-  interpreter your Python extension has selected, or the `sulciCache.pythonPath` setting. If the library is missing, it
+- Python with the Sulci library and its proxy: `pip install "sulci[sqlite,proxy]>=1.13.0"` (1.14.0 keeps the
+  proxy's log free of this extension's polls). The extension runs the `sulciCache.pythonPath` setting if it is set,
+  even when you've selected another interpreter; otherwise the interpreter your Python extension has selected;
+  otherwise `python3`. The **Sulci** output channel says which one Start used and why. If the library is missing, it
   offers the install command, typed into a terminal for you to run or copied. It never runs it itself.
 - An app that calls a model through the OpenAI or Anthropic API (the SDKs, LiteLLM or LangChain).
 
 ## Getting started
 1. Open your app's folder and click the Sulci icon in the activity bar.
 2. **Set up this project** reads your app's source on this machine to find how it calls a model, and tells you what
-   can't go through the proxy yet: the OpenAI Responses API, and Gemini (use the library for those). It then shows a
+   can't go through it yet: the OpenAI Responses API, and Gemini (use the library, or run `sulci-proxy --openai-base-url`
+   yourself). It then shows a
    diff that adds a **Run app through Sulci (observe)** launch configuration to `.vscode/launch.json`. Nothing is
    written until you click Add, and your existing configurations and comments are kept.
 3. **Start (observe)** runs `sulci-proxy --observe` in a terminal you can see, on `127.0.0.1` only, with its files in
@@ -52,12 +55,14 @@ rather than quoting a number.
 
 ## Limits
 - Streamed calls go straight to your model and show as skipped.
-- The OpenAI Responses API and Gemini aren't supported through the proxy yet; **Set up this project** says when your app
-  uses them.
+- The OpenAI Responses API isn't supported through the proxy. Gemini is, from sulci 1.14.0, with
+  `sulci-proxy --openai-base-url`, but **Start** doesn't pass that flag yet. **Set up this project** says when your app
+  uses either.
 
 ## Settings
 - `sulciCache.port`: the proxy's port (default 8787).
-- `sulciCache.pythonPath`: the Python to run Sulci with, if not the one your Python extension has selected.
+- `sulciCache.pythonPath`: the Python to run Sulci with. If set, it is used even when your Python extension has
+  selected another interpreter.
 
 ## Links
 - Sulci: [sulci.io](https://sulci.io)

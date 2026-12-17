@@ -44,6 +44,20 @@ describe("counts and rows", () => {
     const h = rowFor(c({ cache: "hit", similarity: 0.973, ms: 24 }), false);
     assert.match(h.description, /^similarity 0\.973 · 24 ms · /);
   });
+  it("dt-0007: a row whose answer wasn't stored says so first, and the tooltip explains an observed would-hit", () => {
+    const r = rowFor(c({ observe: "would-hit", cache: "miss-uncacheable", reason: "identifier_guard", similarity: 0.945, ms: 4655 }), true);
+    assert.match(r.description, /^not stored \(identifier_guard\) · similarity 0\.945 · model 4655 ms · /);
+    assert.doesNotMatch(r.description, / · identifier_guard$/);
+    assert.match(r.tooltip, /would-hit is the earlier stored answer/);
+    assert.match(r.tooltip, /2FA/);
+    assert.doesNotMatch(r.tooltip, /stored or served/);
+    const e = rowFor(c({ observe: "would-hit", cache: "miss-uncacheable", reason: "identifier_guard" }), true, true);
+    assert.match(e.description, /^earlier run · not stored \(identifier_guard\) · /);
+    // a stored would-hit is unchanged
+    const s = rowFor(c({ observe: "would-hit", cache: "miss", similarity: 0.973, ms: 7115 }), true);
+    assert.match(s.description, /^similarity 0\.973 · model 7115 ms · /);
+    assert.doesNotMatch(s.tooltip, /wasn't stored/);
+  });
   it("labels the time as the model's when observing, and marks an earlier run", () => {
     const o = rowFor(c({ observe: "would-hit", similarity: 0.973, ms: 7115 }), true);
     assert.match(o.description, /^similarity 0\.973 · model 7115 ms · /);

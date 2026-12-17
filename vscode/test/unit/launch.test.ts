@@ -1,5 +1,5 @@
 import * as assert from "node:assert/strict";
-import { atLeast, choosePython, observeArgs, plural, proxyArgs, SELF_IGNORE } from "../../src/launch";
+import { atLeast, choosePython, observeArgs, plural, proxyArgs, pythonSourceWords, revealLabel, SELF_IGNORE } from "../../src/launch";
 
 describe("launch", () => {
   it("starts the proxy observing, on this machine only, with its files in .sulci", () => {
@@ -41,5 +41,13 @@ describe("launch", () => {
   });
   it("makes the .sulci folder ignore itself", () => {
     assert.match(SELF_IGNORE, /^#.*\n\*\n$/);
+  });
+  it("dt-0007: says why it chose a Python, and names the reveal button per OS", () => {
+    assert.match(pythonSourceWords("setting"), /sulciCache\.pythonPath setting, which comes before the selected interpreter/);
+    assert.match(pythonSourceWords("python-extension"), /Python extension has selected/);
+    assert.match(pythonSourceWords("default"), /no sulciCache\.pythonPath setting/);
+    assert.equal(revealLabel("darwin"), "Reveal in Finder");
+    assert.equal(revealLabel("win32"), "Reveal in File Explorer");
+    assert.equal(revealLabel("linux"), "Open the folder");
   });
 });
