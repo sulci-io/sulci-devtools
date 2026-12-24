@@ -4,8 +4,9 @@
 The extension reads sulci-proxy's GET /calls and /stats, and explains x-sulci-reason codes from a list. This checks
 the installed, released library against both, so a library change shows up here and not in a user's editor:
   1. the /calls page and each record have exactly the fields vscode/src/feed.ts reads, and /stats has calls.total;
-  2. every code in vscode/test/fixtures/reasons-1.16.0.json is still produced by the library's source, and every
-     reason literal the library's request rules and stream reader produce is in the list.
+  2. every code in vscode/test/fixtures/reasons-1.17.0.json is still produced by the library's source, and every
+     reason literal the library's request rules and stream reader produce is in the list, or among its "older" ones
+     (dt-0009: "stream" is still in the rules' source, but the proxy no longer sends it; tools/e2e_sample.sh shows that).
 
     python tools/check_feed_contract.py http://127.0.0.1:8799
 """
@@ -49,7 +50,8 @@ def main(base: str) -> int:
     import sulci.proxy.app as app
     import sulci.proxy.streams as streams   # sulci 1.16.0 (oss-0105); dt-0008
     src = inspect.getsource(rules) + inspect.getsource(app) + inspect.getsource(streams)
-    codes = json.loads((ROOT / "vscode/test/fixtures/reasons-1.16.0.json").read_text())["codes"]
+    reasons = json.loads((ROOT / "vscode/test/fixtures/reasons-1.17.0.json").read_text(encoding="utf-8"))
+    codes = reasons["codes"]
     for code in codes:
         for prefix, built in (("finish_", 'f"finish_{'), ("answer_", 'f"answer_{'), ("context_", 'f"context_{')):
             if code.startswith(prefix) and code not in ("context_dependent",):
@@ -62,7 +64,7 @@ def main(base: str) -> int:
             bad.append(f"reason {code!r} is no longer produced by the installed sulci")
     produced = set(re.findall(r'Decision\(False, \w+, "([a-z_]+)"\)', inspect.getsource(rules)))
     produced |= set(re.findall(r'return "(stream_[a-z_]+)"', inspect.getsource(streams)))
-    missing = sorted(produced - set(codes))
+    missing = sorted(produced - set(codes) - set(reasons["older"]))
     if missing:
         bad.append(f"the library produces reasons the extension has no sentence for: {missing}")
 
