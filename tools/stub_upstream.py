@@ -11,8 +11,10 @@ from __future__ import annotations
 import json
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+LATE_CLOSE = 0.5
 _count = 0
 _lock = threading.Lock()
 
@@ -30,7 +32,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _stream(self, model: str, pieces: list) -> None:
-        """dt-0009: the chunks an OpenAI SDK reads, ending with stop and [DONE]."""
+        """dt-0009: the chunks an OpenAI SDK reads, ending with stop and [DONE]. dt-0010: the response ends LATE_CLOSE
+        seconds after [DONE], as a real provider's does; the SDK hangs up on [DONE], before that."""
         self.send_response(200)
         self.send_header("content-type", "text/event-stream")
         self.send_header("connection", "close")
@@ -42,6 +45,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
             self.wfile.flush()
         self.wfile.write(b"data: [DONE]\n\n")
+        self.wfile.flush()
+        time.sleep(LATE_CLOSE)
         self.close_connection = True
 
     def do_GET(self):

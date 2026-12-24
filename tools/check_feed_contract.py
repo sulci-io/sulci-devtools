@@ -4,7 +4,7 @@
 The extension reads sulci-proxy's GET /calls and /stats, and explains x-sulci-reason codes from a list. This checks
 the installed, released library against both, so a library change shows up here and not in a user's editor:
   1. the /calls page and each record have exactly the fields vscode/src/feed.ts reads, and /stats has calls.total;
-  2. every code in vscode/test/fixtures/reasons-1.17.0.json is still produced by the library's source, and every
+  2. every code in vscode/test/fixtures/reasons-1.17.1.json is still produced by the library's source, and every
      reason literal the library's request rules and stream reader produce is in the list, or among its "older" ones
      (dt-0009: "stream" is still in the rules' source, but the proxy no longer sends it; tools/e2e_sample.sh shows that).
 
@@ -50,7 +50,7 @@ def main(base: str) -> int:
     import sulci.proxy.app as app
     import sulci.proxy.streams as streams   # sulci 1.16.0 (oss-0105); dt-0008
     src = inspect.getsource(rules) + inspect.getsource(app) + inspect.getsource(streams)
-    reasons = json.loads((ROOT / "vscode/test/fixtures/reasons-1.17.0.json").read_text(encoding="utf-8"))
+    reasons = json.loads((ROOT / "vscode/test/fixtures/reasons-1.17.1.json").read_text(encoding="utf-8"))
     codes = reasons["codes"]
     for code in codes:
         for prefix, built in (("finish_", 'f"finish_{'), ("answer_", 'f"answer_{'), ("context_", 'f"context_{')):

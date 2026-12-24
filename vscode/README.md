@@ -54,8 +54,8 @@ rather than quoting a number.
 - Links to sulci.io and the dashboard say which editor they came from (`utm_source`, `utm_medium=extension`).
 
 ## Limits
-- Streamed calls need sulci 1.17.0 to be served from the cache, as a stream. With an earlier sulci they always go to
-  your model.
+- Streamed calls need sulci 1.17.1 to be served from the cache, as a stream. Up to 1.16.0 they always go to your model;
+  1.17.0 usually doesn't store an answer streamed to the OpenAI SDK.
 - The OpenAI Responses API isn't supported through the proxy. Gemini is, from sulci 1.14.0, with
   `sulci-proxy --openai-base-url`, but **Start** doesn't pass that flag yet. **Set up this project** says when your app
   uses either.

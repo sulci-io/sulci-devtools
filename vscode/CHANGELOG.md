@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4]
+Words for sulci 1.17.1, which stores answers streamed to the OpenAI SDK (dt-0010):
+- **Set up this project**, the README and the Calls view name sulci 1.17.1 as the version streaming apps need. sulci
+  1.17.0 usually didn't store an answer streamed to the OpenAI SDK, so its repeat went to the model.
+- **The Calls view:** `stream_incomplete` says that sulci 1.16.0 and 1.17.0 also report it for whole answers, and what
+  to do. `identifier_guard` says that a measurement, such as 500g, counts as a code.
+- The end-to-end check's stand-in provider ends its response later than its end marker, as a real provider does.
+
 ## [0.1.3]
 Words for sulci 1.17.0, whose proxy answers streamed calls from the cache (dt-0009):
 - **The Calls view:** a streamed call the cache can answer is a `hit`, like any other. The `stream` reason now comes

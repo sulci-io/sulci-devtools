@@ -31,9 +31,9 @@ describe("scan and advise", () => {
   });
   it("notes streaming, and says when no SDK was found", () => {
     const s = advise(scanText("a.py", "client.chat.completions.create(stream=True)")).lines.find((l) => /Streaming is used/.test(l))!;
-    assert.match(s, /From sulci 1\.17\.0 a streamed call can be served from the cache/);
+    assert.match(s, /From sulci 1\.17\.1 a streamed call can be served from the cache/);
     assert.match(s, /stored when the stream finishes/);
-    assert.match(s, /With an earlier sulci it always goes to your model/);
+    assert.match(s, /With an earlier sulci it goes to your model, or its answer may not be stored/);
     assert.doesNotMatch(s, /yet/);
     assert.doesNotMatch(s, /show as skipped/);
     assert.match(advise([]).lines[0], /No OpenAI or Anthropic SDK/);
