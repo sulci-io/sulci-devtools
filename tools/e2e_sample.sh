@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # tools/e2e_sample.sh — the sample app through a real sulci-proxy (the released library) in front of the stub provider.
 # Run 1 asks two questions that mean the same; the proxy must answer the second from the cache, the stub must see one
-# call, and GET /calls must agree with the headers. Needs PYTHON with sulci[sqlite,proxy]>=1.13.0 and openai.
+# call, and GET /calls must agree with the headers. Needs PYTHON with sulci[sqlite,proxy]>=1.16.0 and openai.
 #     PYTHON=.venv/bin/python bash tools/e2e_sample.sh
 set -uo pipefail
 PY="${PYTHON:-python3}"
@@ -16,7 +16,7 @@ trap cleanup EXIT
 die() { echo "E2E FAILED: $*"; [ -f "$WORK/proxy.log" ] && tail -20 "$WORK/proxy.log"; exit 1; }
 
 "$PY" -c "import sulci, openai; from sulci.proxy.app import CALLS_DEFAULT; print('sulci', sulci.__version__)" \
-  || die "PYTHON needs sulci[sqlite,proxy]>=1.13.0 and openai"
+  || die "PYTHON needs sulci[sqlite,proxy]>=1.16.0 and openai"
 
 "$PY" "$ROOT/tools/stub_upstream.py" "$STUB_PORT" & pids+=($!)
 (cd "$WORK" && exec "$PY" -m sulci.proxy --backend sqlite --db-path "$WORK/db" --port "$PROXY_PORT" \

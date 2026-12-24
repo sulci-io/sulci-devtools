@@ -65,7 +65,7 @@ export function advise(findings: Finding[]): Advice {
     ok = false;
     lines.push(`Google's Gemini SDK or API is used (${where("gemini")}). Since sulci 1.14.0 the proxy can reach Gemini through its OpenAI-compatible endpoint (sulci-proxy --openai-base-url), but Start doesn't pass that yet. Run sulci-proxy yourself with it, or use the library's sulci.llm.gemini helper: ${LIB}`);
   }
-  if (has("stream")) lines.push(`Streaming is used (${where("stream")}). Streamed calls go straight to your model and show as skipped, until streaming support arrives.`);
+  if (has("stream")) lines.push(`Streaming is used (${where("stream")}). From sulci 1.16.0 a streamed call is looked up, and its answer is stored when the stream finishes, so the same question asked without streaming can be served from the cache. A streamed call isn't answered from the cache yet: it always goes to your model.`);
   if (!has("openai") && !has("anthropic") && !has("gemini") && !has("responses") && !has("litellm") && !has("langchain")) {
     lines.push("No OpenAI or Anthropic SDK was found in this folder. The launch configuration still sets both base URLs, for an app that calls the APIs another way.");
   }

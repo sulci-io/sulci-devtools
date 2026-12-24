@@ -3,11 +3,13 @@
 /**
  * dt-0002: each x-sulci-reason code sulci 1.13.0 can send, in one plain sentence. The Calls view shows the sentence,
  * never the code alone. Unknown codes (a newer library) fall back by prefix, then to a generic sentence, so a new
- * reason is never shown as blank. test/fixtures/reasons-1.13.0.json lists the codes; CI checks the library still has them.
+ * reason is never shown as blank. test/fixtures/reasons-1.16.0.json lists the codes; CI checks the library still has them.
+ * dt-0008: sulci 1.16.0 looks streams up and stores a finished one (oss-0105); `stream` now means the cache had an
+ * answer that a stream can't be served yet, and the three `stream_*` codes say why a finished stream wasn't stored.
  */
 
 const EXACT: Record<string, string> = {
-  stream: "Streamed responses aren't cached yet, so this call went straight to your model.",
+  stream: "The cache has an answer for this, but a streamed call isn't answered from the cache yet, so it went to your model.",
   tools: "The call offered tools, so its answer can depend on them: not cached.",
   n: "The call asked for more than one answer: only single answers are cached.",
   unreadable: "The request body couldn't be read, so it went straight to your model.",
@@ -36,10 +38,14 @@ const EXACT: Record<string, string> = {
   answer_phone: "The answer contains a phone number: not stored.",
   context_dependent: "The question depends on this conversation's earlier turns: not cached.",
   session_unavailable: "The conversation's history couldn't be read, so the call went straight to your model.",
+  stream_incomplete: "The streamed answer didn't reach its end (it was cut off or broken off), so it wasn't stored.",
+  stream_too_long: "The streamed answer was longer than the proxy keeps (64 KB of text), so it wasn't stored.",
+  stream_unreadable: "The streamed answer couldn't be read, so it wasn't stored.",
 };
 
 const PREFIX: Array<[string, string]> = [
   ["finish_", "The model's answer didn't end normally, so it wasn't stored."],
+  ["stream_", "The streamed answer wasn't stored."],
   ["answer_", "The answer contains personal details: not stored."],
   ["context_", "An earlier message or the system prompt contains personal details: not cached."],
 ];

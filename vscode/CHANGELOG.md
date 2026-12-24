@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.2]
+Words for sulci 1.16.0, whose proxy learns from streamed answers (dt-0008):
+- **The Calls view:** a streamed call the cache could have answered shows `bypass` with "The cache has an answer for
+  this, but a streamed call isn't answered from the cache yet". Before, the sentence said streams weren't cached at all.
+- A finished stream that wasn't stored says why: cut off or broken off before its end (`stream_incomplete`), longer than
+  the proxy keeps (`stream_too_long`), or unreadable (`stream_unreadable`). Any later `stream_` code still gets a
+  sentence.
+- **Set up this project** and the README say what sulci 1.16.0 does with streams: looked up, and stored when they
+  finish, so the same question asked without streaming can be served from the cache.
+- CI checks the extension's reason list against sulci 1.16.0, including the stream reader's codes.
+
 ## [0.1.1]
 Fixes from the 2026-12-16 walks of 0.1.0 in VS Code, Grok Build and Devin Desktop (dt-0007):
 - **Which Python.** Start logs the Python it runs, and why, in the **Sulci** output channel: the `sulciCache.pythonPath`

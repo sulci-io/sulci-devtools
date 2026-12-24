@@ -30,7 +30,11 @@ describe("scan and advise", () => {
     }
   });
   it("notes streaming, and says when no SDK was found", () => {
-    assert.ok(advise(scanText("a.py", "client.chat.completions.create(stream=True)")).lines.some((l) => /show as skipped/.test(l)));
+    const s = advise(scanText("a.py", "client.chat.completions.create(stream=True)")).lines.find((l) => /Streaming is used/.test(l))!;
+    assert.match(s, /sulci 1\.16\.0/);
+    assert.match(s, /stored when the stream finishes/);
+    assert.match(s, /isn't answered from the cache yet/);
+    assert.doesNotMatch(s, /show as skipped/);
     assert.match(advise([]).lines[0], /No OpenAI or Anthropic SDK/);
   });
   it("skips minified lines and makes no figure claim", () => {
