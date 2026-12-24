@@ -3,16 +3,17 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { explain, GENERIC, knownCodes } from "../../src/reasons";
 
-const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../test/fixtures/reasons-1.16.0.json"), "utf8"));
+const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../test/fixtures/reasons-1.17.0.json"), "utf8"));
 
 describe("reasons", () => {
-  it("has its own sentence for every code sulci 1.16.0 can send", () => {
-    const missing = (fixture.codes as string[]).filter((c) => !knownCodes().includes(c));
+  it("has its own sentence for every code sulci 1.17.0 can send, and those of earlier versions", () => {
+    const missing = [...(fixture.codes as string[]), ...(fixture.older as string[])].filter((c) => !knownCodes().includes(c));
     assert.deepEqual(missing, []);
   });
-  it("words the 1.16.0 stream codes (dt-0008)", () => {
-    assert.match(explain("stream")!, /has an answer/);
-    assert.match(explain("stream")!, /isn't answered from the cache yet/);
+  it("words the stream codes (dt-0008), and says which sulci answers streams (dt-0009)", () => {
+    assert.ok(!(fixture.codes as string[]).includes("stream"));      // 1.17.0 answers a stream: only older ones send it
+    assert.match(explain("stream")!, /This version of sulci doesn't answer streamed calls/);
+    assert.match(explain("stream")!, /sulci 1\.17\.0 and later do/);
     for (const c of ["stream_incomplete", "stream_too_long", "stream_unreadable"]) assert.match(explain(c)!, /wasn't stored/, c);
     assert.match(explain("stream_new_kind")!, /streamed answer wasn't stored/);
   });

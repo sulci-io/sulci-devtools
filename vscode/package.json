@@ -2,7 +2,7 @@
   "name": "sulci-cache",
   "displayName": "Sulci Cache",
   "description": "Try Sulci Cache from Sulci Labs on your own AI app, from the editor: see what a context-aware semantic cache would do with each model call, then serve answers from it.",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "publisher": "sulci-labs",
   "icon": "media/icon.png",
   "galleryBanner": {

@@ -16,7 +16,7 @@ recipes that work today, without the extension, are in
 ```
 cd vscode && npm ci && npm run typecheck && npm run test:unit && npm run package
 npm run test:integration          # downloads VS Code 1.140.0 and stable
-cd .. && PYTHON=/path/to/python bash tools/e2e_sample.sh   # a Python with sulci[sqlite,proxy]>=1.16.0 and openai
+cd .. && PYTHON=/path/to/python bash tools/e2e_sample.sh   # a Python with sulci[sqlite,proxy]>=1.17.0 and openai
 ```
 ## Releasing the extension
 1. In a pull request: set `vscode/package.json`'s `version` (and `npm install --package-lock-only` so the lockfile

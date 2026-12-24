@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Sulci Labs Inc.
 """
-A stand-in model provider for tests: answers POST /v1/chat/completions with a canned, normally finished reply and
-counts the calls it got (GET /count). Standard library only; no key, no network.
+A stand-in model provider for tests: answers POST /v1/chat/completions with a canned, normally finished reply (as a
+stream when the request asks for one) and counts the calls it got (GET /count). Standard library only; no key, no network.
 
     python tools/stub_upstream.py 9911
 """
@@ -29,6 +29,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _stream(self, model: str, pieces: list) -> None:
+        """dt-0009: the chunks an OpenAI SDK reads, ending with stop and [DONE]."""
+        self.send_response(200)
+        self.send_header("content-type", "text/event-stream")
+        self.send_header("connection", "close")
+        self.end_headers()
+        deltas = [({"role": "assistant", "content": ""}, None), *(({"content": p}, None) for p in pieces), ({}, "stop")]
+        for delta, finish in deltas:
+            chunk = {"id": "stub", "object": "chat.completion.chunk", "created": 0, "model": model,
+                     "choices": [{"index": 0, "delta": delta, "finish_reason": finish}]}
+            self.wfile.write(f"data: {json.dumps(chunk)}\n\n".encode())
+            self.wfile.flush()
+        self.wfile.write(b"data: [DONE]\n\n")
+        self.close_connection = True
+
     def do_GET(self):
         if self.path == "/count":
             with _lock:
@@ -44,6 +59,8 @@ class Handler(BaseHTTPRequestHandler):
         with _lock:
             _count += 1
         question = req["messages"][-1]["content"]
+        if req.get("stream"):
+            return self._stream(req.get("model", "stub"), ["Stub ", "answer ", "to: ", question])
         self._send(200, {
             "id": f"stub-{_count}", "object": "chat.completion", "model": req.get("model", "stub"),
             "choices": [{"index": 0, "finish_reason": "stop",

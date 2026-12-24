@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.3]
+Words for sulci 1.17.0, whose proxy answers streamed calls from the cache (dt-0009):
+- **The Calls view:** a streamed call the cache can answer is a `hit`, like any other. The `stream` reason now comes
+  from an older sulci only, and its sentence says that sulci 1.17.0 and later answer streamed calls.
+- **Set up this project** and the README say that a streamed call can be served from the cache from sulci 1.17.0.
+- CI checks the reason list against sulci 1.17.0, and sends streamed calls through the released proxy: a miss, then a
+  hit read by the OpenAI SDK.
+
 ## [0.1.2]
 Words for sulci 1.16.0, whose proxy learns from streamed answers (dt-0008):
 - **The Calls view:** a streamed call the cache could have answered shows `bypass` with "The cache has an answer for
