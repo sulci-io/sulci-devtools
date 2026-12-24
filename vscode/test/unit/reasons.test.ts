@@ -3,12 +3,18 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { explain, GENERIC, knownCodes } from "../../src/reasons";
 
-const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../test/fixtures/reasons-1.13.0.json"), "utf8"));
+const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../test/fixtures/reasons-1.16.0.json"), "utf8"));
 
 describe("reasons", () => {
-  it("has its own sentence for every code sulci 1.13.0 can send", () => {
+  it("has its own sentence for every code sulci 1.16.0 can send", () => {
     const missing = (fixture.codes as string[]).filter((c) => !knownCodes().includes(c));
     assert.deepEqual(missing, []);
+  });
+  it("words the 1.16.0 stream codes (dt-0008)", () => {
+    assert.match(explain("stream")!, /has an answer/);
+    assert.match(explain("stream")!, /isn't answered from the cache yet/);
+    for (const c of ["stream_incomplete", "stream_too_long", "stream_unreadable"]) assert.match(explain(c)!, /wasn't stored/, c);
+    assert.match(explain("stream_new_kind")!, /streamed answer wasn't stored/);
   });
   it("explains nothing for no code", () => {
     assert.equal(explain(null), undefined);
