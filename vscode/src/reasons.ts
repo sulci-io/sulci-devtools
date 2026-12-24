@@ -3,14 +3,15 @@
 /**
  * dt-0002: each x-sulci-reason code sulci 1.13.0 can send, in one plain sentence. The Calls view shows the sentence,
  * never the code alone. Unknown codes (a newer library) fall back by prefix, then to a generic sentence, so a new
- * reason is never shown as blank. test/fixtures/reasons-1.17.0.json lists the codes; CI checks the library still has them.
+ * reason is never shown as blank. test/fixtures/reasons-1.17.1.json lists the codes; CI checks the library still has them.
  * dt-0008: sulci 1.16.0 looks streams up and stores a finished one (oss-0105); the three `stream_*` codes say why a
  * finished stream wasn't stored. dt-0009: sulci 1.17.0 answers a stream from the cache (oss-0107), so only an older
- * sulci sends `stream`: 1.16.0 when the cache had an answer, earlier ones for every streamed call.
+ * sulci sends `stream`: 1.16.0 when the cache had an answer, earlier ones for every streamed call. dt-0010: 1.16.0 and
+ * 1.17.0 sent `stream_incomplete` for whole answers too, when the caller was the OpenAI SDK (oss-0109, fixed in 1.17.1).
  */
 
 const EXACT: Record<string, string> = {
-  stream: "This version of sulci doesn't answer streamed calls from the cache, so it went to your model. sulci 1.17.0 and later do.",
+  stream: "This version of sulci doesn't answer streamed calls from the cache, so it went to your model. sulci 1.17.1 and later do.",
   tools: "The call offered tools, so its answer can depend on them: not cached.",
   n: "The call asked for more than one answer: only single answers are cached.",
   unreadable: "The request body couldn't be read, so it went straight to your model.",
@@ -33,13 +34,13 @@ const EXACT: Record<string, string> = {
   finish_function_call: "The model answered with a function call, not text, so it wasn't stored.",
   finish_missing: "The model didn't say how its answer ended, so it wasn't stored.",
   refusal: "The model declined to answer, so the refusal wasn't stored.",
-  identifier_guard: "The answer names a code or number the question doesn't (an order number, a version, a year, or an abbreviation with a digit such as 2FA), so it wasn't stored.",
+  identifier_guard: "The answer names a code or number the question doesn't (an order number, a version, a year, a measurement such as 500g, or an abbreviation with a digit such as 2FA), so it wasn't stored.",
   answer_email: "The answer contains an email address: not stored.",
   answer_card_number: "The answer contains a card number: not stored.",
   answer_phone: "The answer contains a phone number: not stored.",
   context_dependent: "The question depends on this conversation's earlier turns: not cached.",
   session_unavailable: "The conversation's history couldn't be read, so the call went straight to your model.",
-  stream_incomplete: "The streamed answer didn't reach its end (it was cut off or broken off), so it wasn't stored.",
+  stream_incomplete: "The streamed answer didn't reach its end (it was cut off or broken off), so it wasn't stored. sulci 1.16.0 and 1.17.0 also report this for whole answers read by the OpenAI SDK: upgrade to 1.17.1.",
   stream_too_long: "The streamed answer was longer than the proxy keeps (64 KB of text), so it wasn't stored.",
   stream_unreadable: "The streamed answer couldn't be read, so it wasn't stored.",
 };

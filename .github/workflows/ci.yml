@@ -92,7 +92,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install "sulci[sqlite,proxy]>=1.17.0" -r sample-app/requirements.txt
+          python -m pip install "sulci[sqlite,proxy]>=1.17.1" -r sample-app/requirements.txt
       - uses: actions/cache@v6
         with:
           path: ~/.cache/huggingface
