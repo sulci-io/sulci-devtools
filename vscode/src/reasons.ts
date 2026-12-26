@@ -3,11 +3,13 @@
 /**
  * dt-0002: each x-sulci-reason code sulci 1.13.0 can send, in one plain sentence. The Calls view shows the sentence,
  * never the code alone. Unknown codes (a newer library) fall back by prefix, then to a generic sentence, so a new
- * reason is never shown as blank. test/fixtures/reasons-1.17.1.json lists the codes; CI checks the library still has them.
+ * reason is never shown as blank. test/fixtures/reasons-1.18.0.json lists the codes; CI checks the library still has them.
  * dt-0008: sulci 1.16.0 looks streams up and stores a finished one (oss-0105); the three `stream_*` codes say why a
  * finished stream wasn't stored. dt-0009: sulci 1.17.0 answers a stream from the cache (oss-0107), so only an older
  * sulci sends `stream`: 1.16.0 when the cache had an answer, earlier ones for every streamed call. dt-0010: 1.16.0 and
  * 1.17.0 sent `stream_incomplete` for whole answers too, when the caller was the OpenAI SDK (oss-0109, fixed in 1.17.1).
+ * dt-0011: `identifier_guard` compares amounts since 1.17.2 and clock times since 1.17.3, and from 1.18.0 an answer that
+ * differs only in one of those is stored for the same question (oss-0113). 2FA has not counted as a code since 1.15.0.
  */
 
 const EXACT: Record<string, string> = {
@@ -34,7 +36,7 @@ const EXACT: Record<string, string> = {
   finish_function_call: "The model answered with a function call, not text, so it wasn't stored.",
   finish_missing: "The model didn't say how its answer ended, so it wasn't stored.",
   refusal: "The model declined to answer, so the refusal wasn't stored.",
-  identifier_guard: "The answer names a code or number the question doesn't (an order number, a version, a year, a measurement such as 500g, or an abbreviation with a digit such as 2FA), so it wasn't stored.",
+  identifier_guard: "The answer names a code or number the question doesn't (an order number, a year, or an abbreviation with a digit such as IPv6), or doesn't give the question's amount or time (such as 50 mg or 9 am), so it wasn't stored. From sulci 1.18.0 most answers that differ only in an amount or a time are kept for the same question.",
   answer_email: "The answer contains an email address: not stored.",
   answer_card_number: "The answer contains a card number: not stored.",
   answer_phone: "The answer contains a phone number: not stored.",

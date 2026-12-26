@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5]
+Words for sulci 1.18.0, which keeps an answer with an amount in it for the question it answered (dt-0011):
+- **The Calls view:** `identifier_guard` says what is compared: codes and numbers, and the question's amount or time (such
+  as 50 mg or 9 am). From sulci 1.18.0 most answers that differ only in an amount or a time are stored for the same
+  question. `2FA` is no longer given as an example: it hasn't counted as a code since sulci 1.15.0.
+- CI checks the extension's reason list against sulci 1.18.0 (the same 31 codes).
+
 ## [0.1.4]
 Words for sulci 1.17.1, which stores answers streamed to the OpenAI SDK (dt-0010):
 - **Set up this project**, the README and the Calls view name sulci 1.17.1 as the version streaming apps need. sulci
