@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.6]
+Words for sulci 1.18.1, which never caches an answer from a web search (dt-0012):
+- **The Calls view:** `web_search` has a sentence of its own. The model searches the web for the call, so its answer is
+  about that moment and always comes from the model.
+- CI checks the extension's reason list against sulci 1.18.1 (32 codes, one new).
+
 ## [0.1.5]
 Words for sulci 1.18.0, which keeps an answer with an amount in it for the question it answered (dt-0011):
 - **The Calls view:** `identifier_guard` says what is compared: codes and numbers, and the question's amount or time (such

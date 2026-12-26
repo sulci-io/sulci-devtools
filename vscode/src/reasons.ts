@@ -3,18 +3,20 @@
 /**
  * dt-0002: each x-sulci-reason code sulci 1.13.0 can send, in one plain sentence. The Calls view shows the sentence,
  * never the code alone. Unknown codes (a newer library) fall back by prefix, then to a generic sentence, so a new
- * reason is never shown as blank. test/fixtures/reasons-1.18.0.json lists the codes; CI checks the library still has them.
+ * reason is never shown as blank. test/fixtures/reasons-1.18.1.json lists the codes; CI checks the library still has them.
  * dt-0008: sulci 1.16.0 looks streams up and stores a finished one (oss-0105); the three `stream_*` codes say why a
  * finished stream wasn't stored. dt-0009: sulci 1.17.0 answers a stream from the cache (oss-0107), so only an older
  * sulci sends `stream`: 1.16.0 when the cache had an answer, earlier ones for every streamed call. dt-0010: 1.16.0 and
  * 1.17.0 sent `stream_incomplete` for whole answers too, when the caller was the OpenAI SDK (oss-0109, fixed in 1.17.1).
  * dt-0011: `identifier_guard` compares amounts since 1.17.2 and clock times since 1.17.3, and from 1.18.0 an answer that
  * differs only in one of those is stored for the same question (oss-0113). 2FA has not counted as a code since 1.15.0.
+ * dt-0012: `web_search` from 1.18.1 (oss-0114).
  */
 
 const EXACT: Record<string, string> = {
   stream: "This version of sulci doesn't answer streamed calls from the cache, so it went to your model. sulci 1.17.1 and later do.",
   tools: "The call offered tools, so its answer can depend on them: not cached.",
+  web_search: "The model searches the web for this call, so its answer is about this moment: not cached.",
   n: "The call asked for more than one answer: only single answers are cached.",
   unreadable: "The request body couldn't be read, so it went straight to your model.",
   not_first_turn: "Part of an ongoing conversation: only a conversation's first question is cached.",
