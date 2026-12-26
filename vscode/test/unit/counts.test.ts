@@ -49,7 +49,7 @@ describe("counts and rows", () => {
     assert.match(r.description, /^not stored \(identifier_guard\) · similarity 0\.945 · model 4655 ms · /);
     assert.doesNotMatch(r.description, / · identifier_guard$/);
     assert.match(r.tooltip, /would-hit is the earlier stored answer/);
-    assert.match(r.tooltip, /2FA/);
+    assert.match(r.tooltip, /IPv6/);                                       // dt-0011: 2FA is a term since sulci 1.15.0
     assert.doesNotMatch(r.tooltip, /stored or served/);
     const e = rowFor(c({ observe: "would-hit", cache: "miss-uncacheable", reason: "identifier_guard" }), true, true);
     assert.match(e.description, /^earlier run · not stored \(identifier_guard\) · /);

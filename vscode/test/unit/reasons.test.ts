@@ -3,10 +3,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { explain, GENERIC, knownCodes } from "../../src/reasons";
 
-const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../test/fixtures/reasons-1.17.1.json"), "utf8"));
+const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../test/fixtures/reasons-1.18.0.json"), "utf8"));
 
 describe("reasons", () => {
-  it("has its own sentence for every code sulci 1.17.1 can send, and those of earlier versions", () => {
+  it("has its own sentence for every code sulci 1.18.0 can send, and those of earlier versions", () => {
     const missing = [...(fixture.codes as string[]), ...(fixture.older as string[])].filter((c) => !knownCodes().includes(c));
     assert.deepEqual(missing, []);
   });
@@ -15,9 +15,15 @@ describe("reasons", () => {
     assert.match(explain("stream")!, /This version of sulci doesn't answer streamed calls/);
     assert.match(explain("stream")!, /sulci 1\.17\.1 and later do/);
     assert.match(explain("stream_incomplete")!, /1\.16\.0 and 1\.17\.0 also report this for whole answers.*upgrade to 1\.17\.1/);
-    assert.match(explain("identifier_guard")!, /a measurement such as 500g/);
     for (const c of ["stream_incomplete", "stream_too_long", "stream_unreadable"]) assert.match(explain(c)!, /wasn't stored/, c);
     assert.match(explain("stream_new_kind")!, /streamed answer wasn't stored/);
+  });
+  it("says what the identifier check compares, and what sulci 1.18.0 keeps (dt-0011)", () => {
+    const s = explain("identifier_guard")!;
+    assert.match(s, /such as IPv6/);
+    assert.match(s, /the question's amount or time \(such as 50 mg or 9 am\)/);
+    assert.match(s, /From sulci 1\.18\.0 most answers that differ only in an amount or a time are kept for the same question/);
+    assert.doesNotMatch(s, /2FA|500g/);                                        // 2FA is a term since sulci 1.15.0
   });
   it("explains nothing for no code", () => {
     assert.equal(explain(null), undefined);
