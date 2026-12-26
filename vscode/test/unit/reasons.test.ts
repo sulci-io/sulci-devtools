@@ -3,10 +3,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { explain, GENERIC, knownCodes } from "../../src/reasons";
 
-const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../test/fixtures/reasons-1.18.0.json"), "utf8"));
+const fixture = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../../test/fixtures/reasons-1.18.1.json"), "utf8"));
 
 describe("reasons", () => {
-  it("has its own sentence for every code sulci 1.18.0 can send, and those of earlier versions", () => {
+  it("has its own sentence for every code sulci 1.18.1 can send, and those of earlier versions", () => {
     const missing = [...(fixture.codes as string[]), ...(fixture.older as string[])].filter((c) => !knownCodes().includes(c));
     assert.deepEqual(missing, []);
   });
@@ -17,6 +17,9 @@ describe("reasons", () => {
     assert.match(explain("stream_incomplete")!, /1\.16\.0 and 1\.17\.0 also report this for whole answers.*upgrade to 1\.17\.1/);
     for (const c of ["stream_incomplete", "stream_too_long", "stream_unreadable"]) assert.match(explain(c)!, /wasn't stored/, c);
     assert.match(explain("stream_new_kind")!, /streamed answer wasn't stored/);
+  });
+  it("says why a call that searches the web isn't cached (dt-0012)", () => {
+    assert.match(explain("web_search") ?? "", /searches the web.*not cached/);
   });
   it("says what the identifier check compares, and what sulci 1.18.0 keeps (dt-0011)", () => {
     const s = explain("identifier_guard")!;
